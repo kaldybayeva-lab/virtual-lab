@@ -87,7 +87,7 @@ const e1 = {
     '<ol><li>Үш пробиркаға бояғыш ерітіндісінен <b>2 мл</b>-ден құйыңыз.</li><li>Біріншісіне <b>1 мл 0,1 М HCl</b>, екіншісіне — <b>1 мл су</b>, үшіншісіне — <b>1 мл 0,1 М NaOH</b> құйыңыз.</li><li>Түстерін салыстырыңыз.</li></ol>',
     '<ol><li>Put <b>2 mL</b> of the dye solution into each of three test tubes.</li><li>Add <b>1 mL of 0.1 M HCl</b> to the first, <b>1 mL of water</b> to the second and <b>1 mL of 0.1 M NaOH</b> to the third.</li><li>Compare the colours.</li></ol>'),
   need: L('Подготовьте три пробирки и сравните окраску', 'Үш пробирканы дайындап, түстерін салыстырыңыз', 'Prepare the three tubes and compare the colours'),
-  tubes: [{ id: 'a', label: L('1 · HCl', '1 · HCl', '1 · HCl') }, { id: 'b', label: L('2 · вода', '2 · су', '2 · water') }, { id: 'c', label: L('3 · NaOH', '3 · NaOH', '3 · NaOH') }],
+  tubes: [{ id: 'a', label: L('1. HCl', '1. HCl', '1. HCl') }, { id: 'b', label: L('2. вода', '2. су', '2. water') }, { id: 'c', label: L('3. NaOH', '3. NaOH', '3. NaOH') }],
   reset: true,
   reagents: [
     { id: 'mo', target: 'all', label: L('Раствор красителя: по 2 мл в каждую', 'Бояғыш ерітіндісі: әрқайсысына 2 мл', 'Dye solution: 2 mL into each'), advance: 60, disabled: (t) => t.mo,
@@ -139,7 +139,7 @@ const e2 = {
     '<ol><li>Бірінші пробиркаға (бояғыш + HCl) шайқай отырып, <b>0,1 М NaOH-ты тамшылатып</b> қосыңыз және түстің өзгеруін бақылаңыз.</li><li>Қайтымдылыққа көз жеткізу үшін содан кейін бір-екі тамшы 0,1 М HCl қосыңыз.</li></ol><p class="note">сары азотүрі (pH > 4,4) + H⁺ ⇌ қызыл хиноидты түрі (pH < 3,1)</p>',
     '<ol><li>To the first tube (dye + HCl) add <b>0.1 M NaOH dropwise</b>, shaking, and watch the colour change.</li><li>To check that the change is reversible, then add a drop or two of 0.1 M HCl.</li></ol><p class="note">yellow azo form (pH > 4.4) + H⁺ ⇌ red quinonoid form (pH < 3.1)</p>'),
   need: L('Пронаблюдайте переход окраски', 'Түстің ауысуын бақылаңыз', 'Observe the colour change'),
-  tubes: [{ id: 'a', label: L('1 · краситель + HCl', '1 · бояғыш + HCl', '1 · dye + HCl'), init: { mo: true, V: 3, v: 3, acid: 0.1, pH: 1.5, color: moColor(1, 0.7) } }],
+  tubes: [{ id: 'a', label: L('1. краситель + HCl', '1. бояғыш + HCl', '1. dye + HCl'), init: { mo: true, V: 3, v: 3, acid: 0.1, pH: 1.5, color: moColor(1, 0.7) } }],
   indicator: true, reset: true,
   reagents: [
     { id: 'oh1', group: L('0,1 М NaOH', '0,1 М NaOH', '0.1 M NaOH'), label: L('+1 капля', '+1 тамшы', '+1 drop'), advance: 10, apply: drops(1) },

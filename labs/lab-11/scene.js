@@ -56,7 +56,7 @@ export function fohlScene(S, lc) {
   const color = `rgba(${Math.round(236 - 170 * dark)},${Math.round(232 - 186 * dark)},${Math.round(214 - 186 * dark)},${(0.45 + 0.4 * dark).toFixed(2)})`;
   const boiling = (f.T || 22) >= 103 && on;
   const a = (rot * Math.PI) / 180, mx = 180 + 106 * Math.sin(a), my = 176 - 106 * Math.cos(a);
-  let s = `<rect x="10" y="8" width="340" height="224" rx="8" fill="none" stroke="var(--metal)" stroke-width="3"/>` + text(20, 26, L('вытяжной шкаф · тяга включена', 'тартпа шкаф · тартым қосулы', 'fume hood · airflow on'), 'lbl', 'start');
+  let s = `<rect x="10" y="8" width="340" height="224" rx="8" fill="none" stroke="var(--metal)" stroke-width="3"/>` + text(20, 26, L('вытяжной шкаф, тяга включена', 'тартпа шкаф, тартым қосулы', 'fume hood, airflow on'), 'lbl', 'start');
   s += hotplate({ x: 120, y: 198, w: 120, on });
   s += `<g transform="rotate(${rot} 180 176)">${tube({ id: 'fh', cx: 180, top: 70, len: 100, r: 9, frac: 0.42, color, ppt: dark > 0.3 ? dark : 0, pptColor: '#2b1d14', gas: boiling })}`;
   s += `<rect x="170" y="${lc.done && lc.done.holder ? 92 : 300}" width="20" height="9" rx="2" fill="#a0703c"/><rect x="186" y="${lc.done && lc.done.holder ? 94 : 300}" width="70" height="5" rx="2" fill="#a0703c"/></g>`;

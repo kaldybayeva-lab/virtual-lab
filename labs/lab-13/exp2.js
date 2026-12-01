@@ -60,7 +60,7 @@ const s3 = {
     '<ol><li>1-пробиркаға — малеин қышқылының өлшендісі, 2-пробиркаға — фумар қышқылының.</li><li>Әрқайсысына <b>1 мл суық су</b> құйып, шайқаңыз.</li><li>Ерігіштікті салыстырыңыз.</li></ol><p class="note">Салыстыру тек бірдей жағдайда дұрыс: көлемі бірдей, су температурасы бірдей (бөлме немесе одан төмен).</p>',
     '<ol><li>Tube 1 — the maleic acid sample, tube 2 — the fumaric acid sample.</li><li>Add <b>1 mL of cold water</b> to each and shake.</li><li>Compare the solubility.</li></ol><p class="note">The comparison is valid only under identical conditions: the same volume and the same (room temperature or colder) water.</p>'),
   need: L('Проведите пробу и опишите наблюдение', 'Сынаманы жүргізіп, бақылауды сипаттаңыз', 'Do the test and describe what you see'),
-  tubes: [{ id: 'mal', label: L('1 · малеин.', '1 · малеин', '1 · maleic') }, { id: 'fum', label: L('2 · фумар.', '2 · фумар', '2 · fumaric') }],
+  tubes: [{ id: 'mal', label: L('1. малеин.', '1. малеин', '1. maleic') }, { id: 'fum', label: L('2. фумар.', '2. фумар', '2. fumaric') }],
   capacity: 4,
   reagents: [
     { id: 'solid', target: 'all', label: L('Внести навески в пробирки', 'Өлшендірлерді пробиркаларға салу', 'Put the samples into the tubes'), advance: 30, disabled: (t) => t.in,

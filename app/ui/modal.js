@@ -50,7 +50,7 @@ export function criticalDialog({ title, text, remark, restartLabel }) {
   return new Promise((resolve) => {
     const btn = h('button', { class: 'b pri', type: 'button' }, tr(restartLabel));
     const box = h('div', { class: 'box crit', 'aria-labelledby': 'mdl-t' },
-      h('div', { class: 'eyebrow' }, '⚠ ' + t('accident') + ' · ' + t('expFailed')),
+      h('div', { class: 'eyebrow' }, h('span', null, '⚠ ' + t('accident')), h('span', null, t('expFailed'))),
       h('h2', { id: 'mdl-t' }, tr(title || t('realLab'))),
       h('div', { class: 'prose', html: '<p>' + tr(text) + '</p>' }),
       remark ? h('p', { class: 'muted' }, t('remarkW') + ': ' + tr(remark)) : null,

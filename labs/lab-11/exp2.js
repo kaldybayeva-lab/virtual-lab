@@ -45,7 +45,7 @@ const s1 = {
     '<ol><li>Бір пробиркаға <b>1 мл</b> глицин ерітіндісін, екіншісіне <b>1 мл</b> жұмыртқа ақуызының ерітіндісін құйыңыз.</li><li>Әрқайсысына нингидрин ерітіндісінің <b>4–5 тамшысын</b> қосыңыз.</li><li>Қайнап тұрған су моншасында <b>1–2 минут</b> қыздырыңыз.</li></ol><p class="note">Нингидрин теріні күлгін түске бояйды — қолғаппен жұмыс істеңіз.</p>',
     '<ol><li>Put <b>1 mL</b> of glycine solution into one tube and <b>1 mL</b> of egg white solution into another.</li><li>Add <b>4–5 drops</b> of ninhydrin solution to each.</li><li>Heat in a boiling water bath for <b>1–2 minutes</b>.</li></ol><p class="note">Ninhydrin stains skin purple — wear gloves.</p>'),
   need: L('Проведите пробу и запишите наблюдение', 'Сынаманы жүргізіп, бақылауды жазыңыз', 'Do the test and record the observation'),
-  tubes: [{ id: 'g', label: L('1 · глицин', '1 · глицин', '1 · glycine'), init: { sub: 'gly' } }, { id: 'e', label: L('2 · белок', '2 · ақуыз', '2 · egg white'), init: { sub: 'egg' } }],
+  tubes: [{ id: 'g', label: L('1. глицин', '1. глицин', '1. glycine'), init: { sub: 'gly' } }, { id: 'e', label: L('2. белок', '2. ақуыз', '2. egg white'), init: { sub: 'egg' } }],
   reset: true,
   sceneBack: benchBack(['g', 'e']),
   reagents: [

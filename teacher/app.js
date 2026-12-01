@@ -79,7 +79,7 @@ function labShort(id) {
 }
 function labName(id) {
   const l = labOf(id);
-  return l ? labShort(id) + ' · ' + tr(l.title) : id || '—';
+  return l ? labShort(id) + '. ' + tr(l.title) : id || '—';
 }
 function kindName(k) { return t(k === 'briefing' ? 'kindBriefing' : k === 'access' ? 'kindAccess' : 'kindAdmission'); }
 function statusName(r) {
@@ -160,8 +160,8 @@ function applyTheme() {
 
 function renderChrome() {
   document.documentElement.lang = st.lang;
-  document.title = t('panel') + ' · ' + t('appName');
-  $('hEyebrow').textContent = t('appName') + ' · ' + t('course');
+  document.title = t('panel') + ' — ' + t('appName');
+  $('hEyebrow').innerHTML = `<span>${esc(t('appName'))}</span><span>${esc(t('course'))}</span>`;
   $('hTitle').textContent = t('panel');
   const seg = $('langSeg');
   seg.setAttribute('aria-label', t('langGroup'));
@@ -172,9 +172,9 @@ function renderChrome() {
   out.dataset.act = 'logout';
   const banner = $('demoBanner');
   banner.hidden = st.mode !== 'demo';
-  banner.innerHTML = `<span><b>${esc(t('demoTag'))}</b> · ${esc(t('demoBanner'))}</span><button class="b sm" type="button" data-act="logout">${esc(t('exitDemo'))}</button>`;
+  banner.innerHTML = `<span><b>${esc(t('demoTag'))}</b> ${esc(t('demoBanner'))}</span><button class="b sm" type="button" data-act="logout">${esc(t('exitDemo'))}</button>`;
   const year = new Date().getFullYear();
-  $('foot').innerHTML = `<span>© ${esc(tr(CONFIG.AUTHOR_SHORT || CONFIG.AUTHOR))}, ${year} · ${esc(t('rights'))}</span><span>${esc(t('appName'))} · v${esc(VERSION)}</span>${CONFIG.COPYRIGHT_CERT ? `<span class="cert">${esc(tr(CONFIG.COPYRIGHT_CERT))}</span>` : ''}`;
+  $('foot').innerHTML = `<span>© ${esc(tr(CONFIG.AUTHOR_SHORT || CONFIG.AUTHOR))}, ${year}. ${esc(t('rights'))}</span><span>${esc(t('appName'))}, v${esc(VERSION)}</span>${CONFIG.COPYRIGHT_CERT ? `<span class="cert">${esc(tr(CONFIG.COPYRIGHT_CERT))}</span>` : ''}`;
   applyTheme();
 }
 
@@ -255,7 +255,7 @@ function viewRequests() {
   const list = filteredRequests();
   const nPend = st.requests.filter((r) => r.status === 'pending').length;
   return `${topBar('requests')}
-  <div class="chips" role="group">${chip('status', 'pending', t('filterPending') + ' · ' + nPend)}${chip('status', '', t('filterAll'))}${chip('status', 'approved', t('stApproved'))}${chip('status', 'denied', t('stDenied'))}</div>
+  <div class="chips" role="group">${chip('status', 'pending', t('filterPending') + ' (' + nPend + ')')}${chip('status', '', t('filterAll'))}${chip('status', 'approved', t('stApproved'))}${chip('status', 'denied', t('stDenied'))}</div>
   <div class="chips" role="group">${chip('kind', '', t('all'))}${chip('kind', 'admission', t('kindAdmission'))}${chip('kind', 'briefing', t('kindBriefing'))}${chip('kind', 'access', t('kindAccess'))}</div>
   <div class="filters">${selectGroup(st.requests, 'group')}${selectLab(st.requests)}${searchBox()}</div>
   <div class="list">${list.length ? list.map(reqCard).join('') : `<div class="card empty">${esc(t('nothing'))}</div>`}</div>`;
@@ -270,7 +270,7 @@ function reqCard(r) {
   const autoDenied = r.status === 'denied' && !isAccess && !ok && !tr(r.comment);
   return `<article class="card req${r.status === 'pending' ? ' is-pending' : ''}" aria-label="${esc(whoText(r.name))}">
     <div class="row">${badge(r)}<span class="badge kind">${esc(kindName(r.kind))}</span>${r.lab && !isAccess ? `<span class="small muted">${esc(labName(r.lab))}</span>` : ''}</div>
-    <div class="who">${whoHtml(r.name)} <span class="muted">· ${esc(r.group || '—')}</span></div>
+    <div class="who">${whoHtml(r.name)} <span class="muted grp">${esc(r.group || '—')}</span></div>
     <div class="meta">
       ${isAccess ? '' : `<span>${esc(t('score'))}: <span class="score ${ok ? 'ok' : 'low'}">${esc(r.score)} / ${esc(r.total)}</span> (${esc(t('passMark'))} ${esc(r.pass)}) <span aria-hidden="true">${ok ? '✓' : '✕'}</span> ${esc(ok ? t('atPass') : t('belowPass'))}</span>`}
       ${r.attempt ? `<span>${esc(t('attempt'))} ${esc(r.attempt)}</span>` : ''}
@@ -310,7 +310,7 @@ function viewReports() {
     ${searchBox()}</div>
   <p class="small muted">${list.length} ${esc(t('reportsCount'))}</p>
   <div class="reps">${list.length ? list.map((r) => `<article class="card rep">
-      <div><div class="who">${whoHtml(r.name)} <span class="muted">· ${esc(r.group || '—')}</span></div>
+      <div><div class="who">${whoHtml(r.name)} <span class="muted grp">${esc(r.group || '—')}</span></div>
         <div class="meta"><span>${esc(labName(r.lab))}</span><span>${esc(fmtDate(r.finishedAt || r.createdAt))}</span>${r.attempt ? `<span>${esc(t('attempt'))} ${esc(r.attempt)}</span>` : ''}${r.mode === 'exam' ? `<span class="badge exam">${esc(t('modeExam'))}</span>` : ''}${r.teacherGrade != null ? `<span>✎ ${esc(t('changedByTeacher'))}</span>` : ''}</div></div>
       <div class="gbox">${gnum(effGrade(r))}<button class="b sm" type="button" data-act="openRep" data-id="${esc(r.id)}">${esc(t('open'))}</button></div>
     </article>`).join('') : `<div class="card empty">${esc(t('nothing'))}</div>`}</div>`;
@@ -345,20 +345,20 @@ function viewReport() {
   const full = tr(d.reportText);
   return `${head}
   <article class="card pad doc">
-    <div class="eyebrow">${esc(t('tabReports'))} · ${esc(labShort(r.lab))}</div>
+    <div class="eyebrow"><span>${esc(t('tabReports'))}</span><span>${esc(labShort(r.lab))}</span></div>
     <h2>${esc(labName(r.lab))}</h2>
     ${d.truncated ? `<div class="note warn">${esc(t('truncated'))}</div>` : ''}
     <div class="dochead">
       <div><span>${esc(t('student'))}</span>${whoHtml(r.name)}</div>
       <div><span>${esc(t('group'))}</span>${esc(r.group || '—')}</div>
       <div><span>${esc(t('attempt'))}</span>${esc(r.attempt ?? '—')}</div>
-      <div><span>${esc(t('langOfWork'))}</span>${esc(LANG_LABEL[r.lang] || r.lang || '—')} · ${esc(r.mode === 'exam' ? t('modeExam') : t('modeTrain'))}</div>
+      <div><span>${esc(t('langOfWork'))}</span>${esc(LANG_LABEL[r.lang] || r.lang || '—')}, ${esc(r.mode === 'exam' ? t('modeExam') : t('modeTrain'))}</div>
       <div><span>${esc(t('finished'))}</span>${esc(fmtDate(r.finishedAt || r.createdAt))}</div>
     </div>
     <div class="grade">
       <span class="big">${esc(effGrade(r) ?? '—')}</span>
       <div><div class="eyebrow">${esc(r.teacherGrade != null ? t('teacherGrade') : t('autoGrade'))}</div>
-        <div>${esc(t('autoGrade'))}: <b>${esc(r.grade ?? '—')}</b> · ${esc(t('penalty'))}: <b class="mono">${esc(fmtPts(r.points ?? 0))}</b></div>
+        <div>${esc(t('autoGrade'))}: <b>${esc(r.grade ?? '—')}</b>, ${esc(t('penalty'))}: <b class="mono">${esc(fmtPts(r.points ?? 0))}</b></div>
         ${r.teacherGrade != null ? `<div>✎ ${esc(t('changedByTeacher'))}${tr(r.teacherComment) ? ': ' + E(r.teacherComment) : ''}</div>` : ''}</div>
     </div>
     <form class="gradeform" id="gradeForm">
@@ -387,11 +387,11 @@ function viewReport() {
 
 /* --- студенты --- */
 function cellFor(lab, c) {
-  if (!c) return '<span class="muted" aria-label="—">·</span>';
+  if (!c) return '<span class="muted" aria-label="—">–</span>';
   if (c.grade != null) return gnum(c.grade);
   const r = { kind: lab === 'lab-00' ? 'briefing' : 'admission', status: c.admission };
   const cls = c.admission === 'approved' ? 'ic-ok' : c.admission === 'pending' ? 'ic-wait' : 'ic-no';
-  return c.admission ? `<span class="${cls}" title="${esc(statusName(r))}${c.score != null ? ' · ' + esc(c.score) + '/' + esc(c.total) : ''}" aria-label="${esc(statusName(r))}">${ICON[c.admission]}</span>` : '·';
+  return c.admission ? `<span class="${cls}" title="${esc(statusName(r))}${c.score != null ? ', ' + esc(c.score) + '/' + esc(c.total) : ''}" aria-label="${esc(statusName(r))}">${ICON[c.admission]}</span>` : '–';
 }
 
 /* --- «Сейчас»: кто где --- */
@@ -424,11 +424,11 @@ function liveRow(e, now) {
     const step = a.status === 'done' ? `<span class="ic-ok">✓ ${esc(t('vExpDone'))}</span>`
       : a.status === 'failed' ? `<span class="ic-no">⚠ ${esc(t('vExpFailed'))}</span>`
         : a.step ? `${esc(fill(t('stepOf'), { k: a.step, n: a.steps || '?' }))}${a.stepTitle ? ' — «' + E(a.stepTitle) + '»' : ''}${a.stage ? ` <span class="muted">(${E(a.stage)})</span>` : ''}` : '';
-    const stuck = a.status === 'active' && e.since && now - e.since >= 60000 ? ` · <span class="${now - e.since > 15 * 60000 ? 'ic-wait' : 'muted'}">${esc(fill(t('onStepFor'), { m: fmtDur(now - e.since) }))}</span>` : '';
-    const nums = [a.remarks ? `${esc(fill(t('remarksN'), { n: a.remarks }))}${a.penalty ? ' (−' + esc(fmtPts(a.penalty)) + ')' : ''}` : '', a.hints ? esc(fill(t('hintsN2'), { n: a.hints })) : ''].filter(Boolean).join(' · ');
-    what = `<div>${lab} · ${exp}</div><div>${step}${stuck}</div>${nums ? `<div class="small muted">${nums}</div>` : ''}`;
+    const stuck = a.status === 'active' && e.since && now - e.since >= 60000 ? `, <span class="${now - e.since > 15 * 60000 ? 'ic-wait' : 'muted'}">${esc(fill(t('onStepFor'), { m: fmtDur(now - e.since) }))}</span>` : '';
+    const nums = [a.remarks ? `${esc(fill(t('remarksN'), { n: a.remarks }))}${a.penalty ? ' (−' + esc(fmtPts(a.penalty)) + ')' : ''}` : '', a.hints ? esc(fill(t('hintsN2'), { n: a.hints })) : ''].filter(Boolean).join(', ');
+    what = `<div>${lab}, ${exp}</div><div>${step}${stuck}</div>${nums ? `<div class="small muted">${nums}</div>` : ''}`;
   } else {
-    what = `<div>${lab ? lab + ' · ' : ''}${esc(whereText(a))}</div>`;
+    what = `<div>${lab ? lab + ': ' : ''}${esc(whereText(a))}</div>`;
   }
   return `<li class="live${on ? ' on' : ''}">
     <div class="lh"><span class="dot" aria-hidden="true"></span><b>${whoHtml(e.name)}</b> <span class="small muted">${esc(e.group || '—')}</span><span class="ago small ${on ? '' : 'muted'}">${esc(fmtAgo(ago))}</span></div>
@@ -481,7 +481,7 @@ function viewStudents() {
   return `${topBar('students')}
   <div class="filters">${selectGroup(st.students, 'sgroup')}${searchBox()}</div>
   ${list.length ? `<div class="card tw"><table class="mx"><thead><tr><th class="nm" scope="col">${esc(t('student'))}</th>${showAccess ? `<th scope="col">${esc(t('access'))}</th>` : ''}${labs.map((l) => `<th scope="col" title="${esc(tr(l.title))}">${esc(labShort(l.id))}</th>`).join('')}</tr></thead>
-    <tbody>${list.map((s) => `<tr><td class="nm"><b>${whoHtml(s.name)}</b><br><span class="small muted">${esc(s.group || '—')}</span></td>${showAccess ? `<td><span class="${s.access === 'approved' ? 'ic-ok' : s.access === 'pending' ? 'ic-wait' : 'ic-no'}" title="${esc(accessName(s.access))}">${s.access === 'approved' ? '✓' : s.access === 'pending' ? '◷' : s.access === 'denied' ? '✕' : '·'}</span></td>` : ''}${labs.map((l) => `<td>${cellFor(l.id, s.labs && s.labs[l.id])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+    <tbody>${list.map((s) => `<tr><td class="nm"><b>${whoHtml(s.name)}</b><br><span class="small muted">${esc(s.group || '—')}</span></td>${showAccess ? `<td><span class="${s.access === 'approved' ? 'ic-ok' : s.access === 'pending' ? 'ic-wait' : 'ic-no'}" title="${esc(accessName(s.access))}">${s.access === 'approved' ? '✓' : s.access === 'pending' ? '◷' : s.access === 'denied' ? '✕' : '–'}</span></td>` : ''}${labs.map((l) => `<td>${cellFor(l.id, s.labs && s.labs[l.id])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
     <div class="legend"><b>${esc(t('legend'))}:</b><span><span class="gnum" style="font-size:14px">5</span> ${esc(t('grade'))}</span><span class="ic-ok">✓</span> ${esc(t('stApproved'))}<span class="ic-wait">◷</span> ${esc(t('stPending'))}<span class="ic-no">✕</span> ${esc(t('stDenied'))}<span>· —</span></div>`
     : `<div class="card empty">${esc(t('noStudents'))}</div>`}`;
 }
@@ -547,7 +547,7 @@ function viewCodes() {
     <label class="f">${esc(t('group'))}<select data-f="cgroup"><option value="">${esc(t('allGroups'))}</option>${groups.map((g) => `<option${st.f.cgroup === g ? ' selected' : ''}>${esc(g)}</option>`).join('')}</select></label>
     ${searchBox()}
   </div>
-  ${st.fresh.size ? `<div class="chips" role="group">${chip('cnew', '', t('all'))}${chip('cnew', '1', t('onlyNew') + ' · ' + st.fresh.size)}</div>` : ''}
+  ${st.fresh.size ? `<div class="chips" role="group">${chip('cnew', '', t('all'))}${chip('cnew', '1', t('onlyNew') + ' (' + st.fresh.size + ')')}</div>` : ''}
   ${list.length ? `<div class="codes">${list.map(codeRow).join('')}</div>` : `<div class="card empty">${esc(rows.length ? t('nothing') : t('noCodes'))}</div>`}`;
 }
 
@@ -560,7 +560,7 @@ function codeRow(c) {
       : `<button class="b sm" type="button" data-act="delCode" data-id="${esc(c.code)}">${esc(t('delCode'))}</button>`;
   return `<div class="coderow${st.fresh.has(c.code) ? ' fresh' : ''}">
     <span class="code big">${esc(formatCode(c.code))}</span>
-    <input type="text" data-nm="${esc(c.code)}" value="${esc(tr(c.name))}" placeholder="${esc(t('namePh'))}" aria-label="${esc(t('fullName'))} · ${esc(formatCode(c.code))}" autocomplete="off" spellcheck="false" maxlength="120">
+    <input type="text" data-nm="${esc(c.code)}" value="${esc(tr(c.name))}" placeholder="${esc(t('namePh'))}" aria-label="${esc(t('fullName'))}, ${esc(formatCode(c.code))}" autocomplete="off" spellcheck="false" maxlength="120">
     <span class="cm"><span>${esc(c.group || '—')}</span><span>${used}</span>${del}</span>
   </div>`;
 }
@@ -908,7 +908,7 @@ async function saveSettings() {
     st.settings = { access: res.access, notifyMode: res.notifyMode, notifyEmail: res.notifyEmail, labs: res.labs };
     st.draft = JSON.parse(JSON.stringify(st.settings));
     st.dirty = false;
-    toast('✓ ' + t('saved') + (res.warning ? ' · ' + res.warning : ''));
+    toast('✓ ' + t('saved') + (res.warning ? '. ' + res.warning : ''));
     render();
     loadAll(true);
   } catch (e) {

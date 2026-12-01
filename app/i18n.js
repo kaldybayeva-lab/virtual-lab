@@ -118,7 +118,7 @@ export function expName(lab, id) { return t(lab && lab.expWord === 'stage' ? 'st
 export const UI = {
   appName: L('Виртуальная лаборатория', 'Виртуалды зертхана', 'Virtual laboratory'),
   discipline: L('Химия функциональных производных органических молекул', 'Органикалық молекулалардың функционалдық туындыларының химиясы', 'Chemistry of the Functional Derivatives of Organic Molecules'),
-  course: L('3 курс · специальность «Химия»', '3-курс · «Химия» мамандығы', 'Year 3 · Chemistry degree'),
+  course: L('3 курс, специальность «Химия»', '3-курс, «Химия» мамандығы', 'Year 3, Chemistry degree'),
   langLabel: L('Язык', 'Тіл', 'Language'),
   theme: L('Тема', 'Тақырып түсі', 'Theme'),
   themeAuto: L('Авто', 'Авто', 'Auto'),
@@ -162,7 +162,7 @@ export const UI = {
   codeEnter: L('Войти по коду', 'Кодпен кіру', 'Sign in with the code'),
   codeChecking: L('Проверяем код…', 'Код тексерілуде…', 'Checking the code…'),
   codeOk: L('Код принят: {code}, группа {g}.', 'Код қабылданды: {code}, топ {g}.', 'Code accepted: {code}, group {g}.'),
-  codeNow: L('Ваш код: {code} · группа {g}', 'Сіздің кодыңыз: {code} · топ {g}', 'Your code: {code} · group {g}'),
+  codeNow: L('Ваш код: {code}, группа {g}', 'Сіздің кодыңыз: {code}, топ {g}', 'Your code: {code}, group {g}'),
   codeHint: L('Код из 8 цифр выдаёт преподаватель. ФИО на сайте не указывается.', 'Сегіз цифрлы кодты оқытушы береді. Сайтта аты-жөні көрсетілмейді.', 'The 8-digit code is given by your instructor. Names are not entered on the site.'),
   codeChange: L('изменить код', 'кодты өзгерту', 'change the code'),
   profile: L('Студент', 'Студент', 'Student'),

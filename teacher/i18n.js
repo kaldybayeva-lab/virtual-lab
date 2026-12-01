@@ -6,9 +6,9 @@ export const LANG_LABEL = { ru: 'Рус', kk: 'Қаз', en: 'Eng' };
 export const S = {
   appName: { ru: 'Виртуальная лаборатория', kk: 'Виртуалды зертхана', en: 'Virtual laboratory' },
   course: {
-    ru: 'Химия функциональных производных органических молекул · 3 курс',
-    kk: 'Органикалық молекулалардың функционалдық туындыларының химиясы · 3 курс',
-    en: 'Chemistry of the functional derivatives of organic molecules · Year 3',
+    ru: 'Химия функциональных производных органических молекул, 3 курс',
+    kk: 'Органикалық молекулалардың функционалдық туындыларының химиясы, 3 курс',
+    en: 'Chemistry of the functional derivatives of organic molecules, Year 3',
   },
   panel: { ru: 'Панель преподавателя', kk: 'Оқытушы панелі', en: 'Teacher panel' },
   rights: { ru: 'Все права защищены.', kk: 'Барлық құқықтар қорғалған.', en: 'All rights reserved.' },
@@ -127,7 +127,7 @@ export const S = {
     kk: 'Әр студент қазір қайда: бет, тәжірибе және қадам. Әр 15 секунд сайын жаңарады, соңғы 3 сағат көрсетілген.',
     en: 'Where each student is right now: page, experiment and step. Refreshes every 15 seconds; the last 3 hours are shown.',
   },
-  liveCount: { ru: 'На сайте сейчас: {a} · за 3 часа: {b}', kk: 'Қазір сайтта: {a} · 3 сағатта: {b}', en: 'On the site now: {a} · in 3 hours: {b}' },
+  liveCount: { ru: 'На сайте сейчас: {a}; за 3 часа: {b}', kk: 'Қазір сайтта: {a}; 3 сағатта: {b}', en: 'On the site now: {a} · in 3 hours: {b}' },
   liveEmpty: { ru: 'За последние 3 часа на сайте никого не было.', kk: 'Соңғы 3 сағатта сайтта ешкім болмады.', en: 'Nobody has been on the site in the last 3 hours.' },
   liveOld: {
     ru: 'Сервер пока старой версии и не умеет показывать, кто что делает. Обновите код скрипта: Google-таблица → Расширения → Apps Script → вставить новый Code.gs → Начать развёртывание → Управление → изменить → Новая версия → Развернуть.',

@@ -35,7 +35,7 @@ const s1 = {
     '<ol><li>Тартпа шкафта 1 мл ақуыз ерітіндісіне (денатурацияланған ақуыздың ақ тұнбасы түзіледі) және екінші пробиркадағы 1 мл желатин ерітіндісіне конц. HNO₃-тің <b>5–6 тамшысын</b> қосыңыз.</li><li>Су моншасында <b>1–2 минут</b> абайлап қыздырып, түсін бақылаңыз.</li><li>Пробиркаларды салқындатып, 30 % NaOH-ты абайлап, тамшылатып, <b>сілтілі реакцияға дейін</b> қосыңыз.</li></ol><p class="note">Сілтілі реакцияны индикатор қағазымен тексеріңіз.</p>',
     '<ol><li>In the fume hood add <b>5–6 drops</b> of conc. HNO₃ to 1 mL of egg white solution (a white precipitate of denatured protein forms) and to 1 mL of gelatin solution in another tube.</li><li>Heat carefully in a water bath for <b>1–2 minutes</b> and observe the colour.</li><li>Cool the tubes and carefully add 30 % NaOH dropwise <b>until alkaline</b>.</li></ol><p class="note">Check that the solution is alkaline with indicator paper.</p>'),
   need: L('Проведите пробу и запишите наблюдение', 'Сынаманы жүргізіп, бақылауды жазыңыз', 'Do the test and record the observation'),
-  tubes: [{ id: 'e', label: L('1 · белок', '1 · ақуыз', '1 · egg white'), init: { sub: 'egg' } }, { id: 'gl', label: L('2 · желатин', '2 · желатин', '2 · gelatin'), init: { sub: 'gel' } }],
+  tubes: [{ id: 'e', label: L('1. белок', '1. ақуыз', '1. egg white'), init: { sub: 'egg' } }, { id: 'gl', label: L('2. желатин', '2. желатин', '2. gelatin'), init: { sub: 'gel' } }],
   indicator: true, reset: true,
   sceneBack: benchBack(['e', 'gl']),
   reagents: [

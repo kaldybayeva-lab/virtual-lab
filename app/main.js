@@ -82,8 +82,8 @@ const env = {
 };
 
 /* ---------- шапка и подвал ---------- */
-// Знак сайта — бензольное кольцо (шестиугольник с кругом), линией в цвет акцента.
-const LOGO = '<svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3.5 L34.3 11.75 L34.3 28.25 L20 36.5 L5.7 28.25 L5.7 11.75 Z" fill="none" stroke="var(--accent)" stroke-width="2.6" stroke-linejoin="round"/><circle cx="20" cy="20" r="7.2" fill="none" stroke="var(--accent)" stroke-width="2.6"/></svg>';
+// Знак сайта — бензольное кольцо (шестиугольник с кругом), линией в цвет текста шапки.
+const LOGO = '<svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3.5 L34.3 11.75 L34.3 28.25 L20 36.5 L5.7 28.25 L5.7 11.75 Z" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/><circle cx="20" cy="20" r="7.2" fill="none" stroke="currentColor" stroke-width="2.6"/></svg>';
 const THEME_ICON = {
   auto: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 4 A8 8 0 0 1 12 20 Z" fill="currentColor"/></svg>',
   light: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.8"/><g stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3l1.7 1.7M17 17l1.7 1.7M5.3 18.7 7 17M17 7l1.7-1.7"/></g></svg>',
@@ -120,7 +120,7 @@ let footSlot = null;
 function footer() {
   footSlot = h('span', { class: 'noprint' });
   return h('footer', { class: 'foot' },
-    h('span', null, `© ${tr(CONFIG.AUTHOR_SHORT || CONFIG.AUTHOR)}, ${new Date().getFullYear()} · ${t('rights')}`, h('span', { class: 'noprint' }, ` · v${VERSION}`)),
+    h('span', { class: 'copy' }, h('span', null, `© ${tr(CONFIG.AUTHOR_SHORT || CONFIG.AUTHOR)}, ${new Date().getFullYear()}`), h('span', null, t('rights')), h('span', { class: 'noprint ver' }, `v${VERSION}`)),
     footSlot,
     CONFIG.COPYRIGHT_CERT ? h('span', { class: 'cert' }, tr(CONFIG.COPYRIGHT_CERT)) : null);
 }
@@ -181,6 +181,7 @@ async function doRender() {
   page = null;
   document.documentElement.lang = getLang();
   document.body.classList.remove('has-bar');
+  app.classList.remove('home'); // на главной синяя полоса шапки продолжается заголовком (app/styles.css)
   const root = h('main', { id: 'main', tabindex: '-1' });
   app.innerHTML = '';
   app.append(h('a', { class: 'skip', href: '#main' }, '↓'), header(), ...banners(), root, footer());
@@ -195,11 +196,11 @@ async function doRender() {
   }
 
   const r = parse();
-  if (r.name === 'home') { activity.set({ view: 'home' }); root.append(movedNotice()); await homePage(root, env); document.title = t('appName'); return; }
+  if (r.name === 'home') { activity.set({ view: 'home' }); app.classList.add('home'); root.append(movedNotice()); await homePage(root, env); document.title = t('appName'); return; }
   const entry = byNumber(r.num);
   const lab = entry && labs.get(entry.id);
   if (!entry || !lab) { root.append(h('h1', null, t('notFound')), h('a', { class: 'b', href: '#/' }, t('home'))); return; }
-  document.title = `${labName({ ...entry, ...lab, display: entry.display })} · ${t('appName')}`;
+  document.title = `${labName({ ...entry, ...lab, display: entry.display })} — ${t('appName')}`;
   if (r.name === 'lab') { activity.set({ view: 'lab', lab: entry.id }); await labPage(root, env, entry, lab); return; }
   if (r.name === 'admission') {
     if (!(await guard(entry, lab, false, 'admission'))) { location.hash = `#/lab/${entry.number}`; return; }

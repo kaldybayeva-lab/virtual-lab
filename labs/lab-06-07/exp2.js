@@ -12,7 +12,7 @@ const t1 = {
     '<ol><li>м-Нитробензой қышқылының бірнеше кристалына және қатар — бензой қышқылына 1–2 мл NaHCO₃ ерітіндісінен (5–10 %) құйыңыз.</li><li>Бақылап, бақылауды жазыңыз.</li></ol>',
     '<ol><li>To a few crystals of m-nitrobenzoic acid and, side by side, of benzoic acid add 1–2 mL of NaHCO₃ solution (5–10 %).</li><li>Observe and record what you see.</li></ol>'),
   need: L('Проведите пробу и запишите наблюдение', 'Сынаманы жүргізіп, бақылауды жазыңыз', 'Do the test and record the observation'),
-  tubes: [{ id: 'p', label: L('1 · продукт', '1 · өнім', '1 · product') }, { id: 'b', label: L('2 · бензойная к-та', '2 · бензой қ-лы', '2 · benzoic acid') }],
+  tubes: [{ id: 'p', label: L('1. продукт', '1. өнім', '1. product') }, { id: 'b', label: L('2. бензойная к-та', '2. бензой қ-лы', '2. benzoic acid') }],
   reagents: [
     { id: 'crys', target: 'all', label: L('Внести кристаллы в пробирки', 'Пробиркаларға кристалдар салу', 'Put crystals into the tubes'), advance: 30,
       disabled: (t) => t.crys,

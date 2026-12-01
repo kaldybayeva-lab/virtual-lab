@@ -40,9 +40,9 @@ const s1 = {
     '<ol><li>Put <b>1 mL</b> each of egg white, gelatin and glycine solution into three tubes.</li><li>Add <b>1 mL</b> of 10 % NaOH to each, then <b>1–2 drops</b> of 1 % CuSO₄, and shake.</li></ol><p class="note">Avoid excess CuSO₄ — its blue colour masks the reaction.</p>'),
   need: L('Проведите пробу и запишите наблюдение', 'Сынаманы жүргізіп, бақылауды жазыңыз', 'Do the test and record the observation'),
   tubes: [
-    { id: 'e', label: L('1 · белок', '1 · ақуыз', '1 · egg white'), init: { sub: 'egg' } },
-    { id: 'gl', label: L('2 · желатин', '2 · желатин', '2 · gelatin'), init: { sub: 'gel' } },
-    { id: 'g', label: L('3 · глицин', '3 · глицин', '3 · glycine'), init: { sub: 'gly' } },
+    { id: 'e', label: L('1. белок', '1. ақуыз', '1. egg white'), init: { sub: 'egg' } },
+    { id: 'gl', label: L('2. желатин', '2. желатин', '2. gelatin'), init: { sub: 'gel' } },
+    { id: 'g', label: L('3. глицин', '3. глицин', '3. glycine'), init: { sub: 'gly' } },
   ],
   reset: true,
   sceneBack: benchBack(['e', 'gl', 'g']),

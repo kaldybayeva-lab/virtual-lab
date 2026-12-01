@@ -106,14 +106,14 @@ function fmt(x, d, lang) {
 
 function journal67(mass, mp, extra = []) {
   return [
-    { t: L('День 1 · 09:00', 'Күн 1 · 09:00', 'Day 1 · 09:00'), kind: 'act', text: L('Надеты халат, очки, перчатки; включена тяга вытяжного шкафа', 'Халат, көзілдірік, қолғап киілді; тартпа шкаф қосылды', 'Lab coat, goggles and gloves on; fume hood switched on') },
-    { t: L('День 1 · 09:08', 'Күн 1 · 09:08', 'Day 1 · 09:08'), kind: 'act', text: L('Взвешено 2,00 г бензойной кислоты (16,4 ммоль) в конической колбе 50 мл', '50 мл конустық колбада 2,00 г бензой қышқылы (16,4 ммоль) өлшенді', '2.00 g of benzoic acid (16.4 mmol) weighed into a 50 mL conical flask') },
-    { t: L('День 1 · 09:14', 'Күн 1 · 09:14', 'Day 1 · 09:14'), kind: 'act', text: L('Прилито 5 мл конц. H₂SO₄, колба охлаждена в ледяно-солевой бане до 3 °C', '5 мл конц. H₂SO₄ құйылды, колба мұзды-тұзды моншада 3 °C-қа дейін суытылды', '5 mL of conc. H₂SO₄ added; flask cooled in an ice–salt bath to 3 °C') },
-    { t: L('День 1 · 09:22', 'Күн 1 · 09:22', 'Day 1 · 09:22'), kind: 'act', text: L('Нитрующая смесь: 1,5 мл HNO₃ прилито к 1,5 мл H₂SO₄ при охлаждении', 'Нитрлеуші қоспа: 1,5 мл HNO₃ суыта отырып 1,5 мл H₂SO₄-ке құйылды', 'Nitrating mixture: 1.5 mL HNO₃ added to 1.5 mL H₂SO₄ with cooling') },
+    { t: L('День 1, 09:00', 'Күн 1, 09:00', 'Day 1, 09:00'), kind: 'act', text: L('Надеты халат, очки, перчатки; включена тяга вытяжного шкафа', 'Халат, көзілдірік, қолғап киілді; тартпа шкаф қосылды', 'Lab coat, goggles and gloves on; fume hood switched on') },
+    { t: L('День 1, 09:08', 'Күн 1, 09:08', 'Day 1, 09:08'), kind: 'act', text: L('Взвешено 2,00 г бензойной кислоты (16,4 ммоль) в конической колбе 50 мл', '50 мл конустық колбада 2,00 г бензой қышқылы (16,4 ммоль) өлшенді', '2.00 g of benzoic acid (16.4 mmol) weighed into a 50 mL conical flask') },
+    { t: L('День 1, 09:14', 'Күн 1, 09:14', 'Day 1, 09:14'), kind: 'act', text: L('Прилито 5 мл конц. H₂SO₄, колба охлаждена в ледяно-солевой бане до 3 °C', '5 мл конц. H₂SO₄ құйылды, колба мұзды-тұзды моншада 3 °C-қа дейін суытылды', '5 mL of conc. H₂SO₄ added; flask cooled in an ice–salt bath to 3 °C') },
+    { t: L('День 1, 09:22', 'Күн 1, 09:22', 'Day 1, 09:22'), kind: 'act', text: L('Нитрующая смесь: 1,5 мл HNO₃ прилито к 1,5 мл H₂SO₄ при охлаждении', 'Нитрлеуші қоспа: 1,5 мл HNO₃ суыта отырып 1,5 мл H₂SO₄-ке құйылды', 'Nitrating mixture: 1.5 mL HNO₃ added to 1.5 mL H₂SO₄ with cooling') },
     ...extra,
-    { t: L('День 1 · 10:05', 'Күн 1 · 10:05', 'Day 1 · 10:05'), kind: 'obs', text: L('При выливании на лёд выпал белый осадок', 'Мұзға құйғанда ақ тұнба түсті', 'A white precipitate formed on pouring onto ice') },
-    { t: L('День 2 · 09:10', 'Күн 2 · 09:10', 'Day 2 · 09:10'), kind: 'act', text: L(`Масса сухого продукта ${fmt(mass, 2, 'ru')} г`, `Құрғақ өнімнің массасы ${fmt(mass, 2, 'kk')} г`, `Mass of dry product ${fmt(mass, 2, 'en')} g`) },
-    { t: L('День 2 · 09:40', 'Күн 2 · 09:40', 'Day 2 · 09:40'), kind: 'obs', text: L(`Т. пл. ${fmt(mp[0], 1, 'ru')}–${fmt(mp[1], 1, 'ru')} °C`, `Балқу т. ${fmt(mp[0], 1, 'kk')}–${fmt(mp[1], 1, 'kk')} °C`, `M.p. ${fmt(mp[0], 1, 'en')}–${fmt(mp[1], 1, 'en')} °C`) },
+    { t: L('День 1, 10:05', 'Күн 1, 10:05', 'Day 1, 10:05'), kind: 'obs', text: L('При выливании на лёд выпал белый осадок', 'Мұзға құйғанда ақ тұнба түсті', 'A white precipitate formed on pouring onto ice') },
+    { t: L('День 2, 09:10', 'Күн 2, 09:10', 'Day 2, 09:10'), kind: 'act', text: L(`Масса сухого продукта ${fmt(mass, 2, 'ru')} г`, `Құрғақ өнімнің массасы ${fmt(mass, 2, 'kk')} г`, `Mass of dry product ${fmt(mass, 2, 'en')} g`) },
+    { t: L('День 2, 09:40', 'Күн 2, 09:40', 'Day 2, 09:40'), kind: 'obs', text: L(`Т. пл. ${fmt(mp[0], 1, 'ru')}–${fmt(mp[1], 1, 'ru')} °C`, `Балқу т. ${fmt(mp[0], 1, 'kk')}–${fmt(mp[1], 1, 'kk')} °C`, `M.p. ${fmt(mp[0], 1, 'en')}–${fmt(mp[1], 1, 'en')} °C`) },
   ];
 }
 
@@ -253,7 +253,7 @@ export function buildDemoData(now = Date.now()) {
     remark('Опыт 1, шаг 3', '1-тәжірибе, 3-қадам', 'Experiment 1, step 3', 'major', L('Нитрующая смесь прибавлена слишком быстро: температура поднялась до 14 °C — побочные продукты, выход ниже', 'Нитрлеуші қоспа тым тез қосылды: температура 14 °C-қа көтерілді — жанама өнімдер, шығым төмен', 'Nitrating mixture added too fast: the temperature rose to 14 °C — by-products, lower yield')),
     remark('Опыт 1, шаг 6', '1-тәжірибе, 6-қадам', 'Experiment 1, step 6', 'minor', L('Осадок промыт тёплой, а не ледяной водой', 'Тұнба мұздай емес, жылы сумен жуылды', 'The solid was washed with warm instead of ice-cold water')),
   ], [{ step: L('Опыт 1, шаг 3', '1-тәжірибе, 3-қадам', 'Experiment 1, step 3'), level: 2 }, { step: L('Опыт 3, шаг 1', '3-тәжірибе, 1-қадам', 'Experiment 3, step 1'), level: 3 }], 'train', {
-    journal: [{ t: L('День 1 · 09:31', 'Күн 1 · 09:31', 'Day 1 · 09:31'), kind: 'warn', text: L('Температура 14 °C — выше допустимых 10 °C', 'Температура 14 °C — рұқсат етілген 10 °C-тан жоғары', 'Temperature 14 °C — above the allowed 10 °C') }],
+    journal: [{ t: L('День 1, 09:31', 'Күн 1, 09:31', 'Day 1, 09:31'), kind: 'warn', text: L('Температура 14 °C — выше допустимых 10 °C', 'Температура 14 °C — рұқсат етілген 10 °C-тан жоғары', 'Temperature 14 °C — above the allowed 10 °C') }],
   });
   rep('demo-3', 4 * day, 1.32, [134.0, 138.0], [
     remark('Опыт 1, шаг 5', '1-тәжірибе, 5-қадам', 'Experiment 1, step 5', 'critical', L('Вода прилита к кислой реакционной смеси вместо выливания смеси на лёд — выброс кислоты; опыт перезапущен с контрольной точки', 'Реакция қоспасын мұзға құюдың орнына қышқыл қоспаға су құйылды — қышқыл шашырады; тәжірибе бақылау нүктесінен қайта басталды', 'Water was added to the acid mixture instead of pouring the mixture onto ice — acid spattered; restarted from a checkpoint')),
@@ -261,7 +261,7 @@ export function buildDemoData(now = Date.now()) {
     remark('Уборка', 'Жинау', 'Clean-up', 'safety', L('Кислый фильтрат вылит в раковину, а не в контейнер для кислых отходов', 'Қышқыл фильтрат қышқыл қалдықтар контейнеріне емес, раковинаға төгілді', 'Acidic filtrate poured into the sink instead of the acid waste container')),
   ], [{ step: L('Опыт 1, шаг 7', '1-тәжірибе, 7-қадам', 'Experiment 1, step 7'), level: 3 }], 'train', {
     assignOk: false,
-    journal: [{ t: L('День 1 · 09:58', 'Күн 1 · 09:58', 'Day 1 · 09:58'), kind: 'warn', text: L('Аварийная ситуация: вода в кислоту', 'Апаттық жағдай: қышқылға су', 'Emergency: water into acid') }],
+    journal: [{ t: L('День 1, 09:58', 'Күн 1, 09:58', 'Day 1, 09:58'), kind: 'warn', text: L('Аварийная ситуация: вода в кислоту', 'Апаттық жағдай: қышқылға су', 'Emergency: water into acid') }],
   });
   rep('demo-6', 3 * day, 2.15, [140.0, 141.0], [
     remark('Опыт 2, шаг 3', '2-тәжірибе, 3-қадам', 'Experiment 2, step 3', 'major', L('Перед FeCl₃ раствор не нейтрализован по индикаторной бумаге — проба повторена', 'FeCl₃ алдында ерітінді индикатор қағазымен бейтараптандырылмады — сынама қайталанды', 'Solution not neutralised with indicator paper before FeCl₃ — test repeated')),

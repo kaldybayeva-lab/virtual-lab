@@ -35,8 +35,8 @@ const s0 = {
 
 /* ---------- 2. Проба ---------- */
 const caTubes = [
-  { id: 'c', label: L('1 · лимонная кислота', '1 · лимон қышқылы', '1 · citric acid'), short: L('1 · лимонная', '1 · лимон', '1 · citric') },
-  { id: 't', label: L('2 · винная кислота', '2 · шарап қышқылы', '2 · tartaric acid'), short: L('2 · винная', '2 · шарап', '2 · tartaric') },
+  { id: 'c', label: L('1. лимонная кислота', '1. лимон қышқылы', '1. citric acid'), short: L('1. лимонная', '1. лимон', '1. citric') },
+  { id: 't', label: L('2. винная кислота', '2. шарап қышқылы', '2. tartaric acid'), short: L('2. винная', '2. шарап', '2. tartaric') },
 ];
 const nameOf = (id) => (id === 'c' ? L('лимонной', 'лимон', 'citric') : L('винной', 'шарап', 'tartaric'));
 function paint(t, id) {

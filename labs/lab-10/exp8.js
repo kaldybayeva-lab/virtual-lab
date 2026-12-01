@@ -6,9 +6,9 @@ import { tubesScene, bottlesScene } from './scene.js';
 
 const EMUL = 'rgba(235,235,225,.85)';
 const aTubes = [
-  { id: '1', label: L('1 · эмульсия + NaOH, HCl', '1 · эмульсия + NaOH, HCl', '1 · emulsion + NaOH, HCl'), short: '1' },
-  { id: '2', label: L('2 · эмульсия + NaHCO₃', '2 · эмульсия + NaHCO₃', '2 · emulsion + NaHCO₃'), short: '2' },
-  { id: '3', label: L('3 · винная к-та + NaHCO₃', '3 · шарап қ-лы + NaHCO₃', '3 · tartaric acid + NaHCO₃'), short: '3' },
+  { id: '1', label: L('1. эмульсия + NaOH, HCl', '1. эмульсия + NaOH, HCl', '1. emulsion + NaOH, HCl'), short: '1' },
+  { id: '2', label: L('2. эмульсия + NaHCO₃', '2. эмульсия + NaHCO₃', '2. emulsion + NaHCO₃'), short: '2' },
+  { id: '3', label: L('3. винная к-та + NaHCO₃', '3. шарап қ-лы + NaHCO₃', '3. tartaric acid + NaHCO₃'), short: '3' },
 ];
 function paint(t) {
   if (t.crys) { t.solid = t.bic ? 0 : 0.5; t.pH = t.bic ? 7.5 : 2; t.gas = !!t.bic && !t.gasDone; return; }
@@ -64,7 +64,7 @@ const s0 = {
     why: () => L('Фенол (pKa ≈ 10) сильнее воды и реагирует с NaOH, но слабее угольной кислоты (pKa₁ = 6,4) и не разлагает NaHCO₃; карбоновые кислоты сильнее угольной и реагируют с обоими.', 'Фенол (pKa ≈ 10) судан күшті және NaOH-пен әрекеттеседі, бірақ көмір қышқылынан (pKa₁ = 6,4) әлсіз және NaHCO₃-ті ыдыратпайды; карбон қышқылдары көмір қышқылынан күшті және екеуімен де әрекеттеседі.', 'Phenol (pKa ≈ 10) reacts with NaOH but is too weak an acid to decompose NaHCO₃ (carbonic acid pKa₁ = 6.4); carboxylic acids are stronger than carbonic acid and react with both.'),
   },
   onDone(S, tb) { S.e8.res = { oh: tb['1'].oh, h: tb['1'].h, dirty: !!tb['1'].bic }; },
-  scene: (S, local) => tubesScene(aTubes, local, { cap: 4, title: L('1 NaOH / HCl · 2 фенол + NaHCO₃ · 3 к-та + NaHCO₃', '1 NaOH / HCl · 2 фенол + NaHCO₃ · 3 қ-л + NaHCO₃', '1 NaOH / HCl · 2 phenol + NaHCO₃ · 3 acid + NaHCO₃') }),
+  scene: (S, local) => tubesScene(aTubes, local, { cap: 4, title: L('1 NaOH / HCl, 2 фенол + NaHCO₃, 3 к-та + NaHCO₃', '1 NaOH / HCl, 2 фенол + NaHCO₃, 3 қ-л + NaHCO₃', '1 NaOH / HCl, 2 phenol + NaHCO₃, 3 acid + NaHCO₃') }),
   hint1: L('Пробирка 1: эмульсия → NaOH до просветления → HCl до кислой реакции. Пробирки 2 и 3 — свежие, только с NaHCO₃.', '1-пробирка: эмульсия → мөлдір болғанша NaOH → қышқыл реакцияға дейін HCl. 2 және 3-пробиркалар — жаңа, тек NaHCO₃-пен.', 'Tube 1: emulsion → NaOH until clear → HCl until acidic. Tubes 2 and 3 are fresh, with NaHCO₃ only.'),
   hint2: L('Эмульсия просветляется примерно от 10 капель NaOH; столько же капель HCl и ещё немного — до кислой реакции. NaHCO₃ в пробирку 1 не приливайте: в ней избыток HCl.', 'Эмульсия шамамен 10 тамшы NaOH-тан мөлдірленеді; дәл сонша HCl тамшысы және тағы аздап — қышқыл реакцияға дейін. NaHCO₃-ты 1-пробиркаға құймаңыз: онда HCl артық.', 'The emulsion clears after about 10 drops of NaOH; the same number of HCl drops and a few more make it acidic. Do not add NaHCO₃ to tube 1: it contains excess HCl.'),
   hint3: L('1: эмульсия → NaOH «+5» ×2 → HCl «+5» ×3. 2: эмульсия → NaHCO₃. 3: кристаллы → NaHCO₃.', '1: эмульсия → NaOH «+5» ×2 → HCl «+5» ×3. 2: эмульсия → NaHCO₃. 3: кристалдар → NaHCO₃.', '1: emulsion → NaOH “+5” ×2 → HCl “+5” ×3. 2: emulsion → NaHCO₃. 3: crystals → NaHCO₃.'),

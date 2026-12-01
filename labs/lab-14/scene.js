@@ -37,7 +37,7 @@ export function beakerScene(o = {}) {
   if (o.steam) s += steam(180, y - 6, true);
   if (o.fumes) s += fumes(196, y - 14, o.fumes);
   if (o.bath) s += bath({ kind: o.bath, x: 84, w: 192, front: true });
-  const cap1 = o.label ? (o.bath ? { ru: o.label.ru + ' · ледяная баня', kk: o.label.kk + ' · мұз моншасы', en: o.label.en + ' · ice bath' } : o.label) : null;
+  const cap1 = o.label ? (o.bath ? { ru: o.label.ru + ', ледяная баня', kk: o.label.kk + ', мұз моншасы', en: o.label.en + ', ice bath' } : o.label) : null;
   if (cap1) s += text(14, 20, cap1, 'lbl', 'start');
   if (o.paper != null) {
     s += `<rect x="16" y="64" width="44" height="58" rx="3" fill="var(--panel)" stroke="var(--line)"/><circle cx="38" cy="93" r="${o.paper ? 12 : 9}" fill="${paperColor(o.paper)}" stroke="var(--muted)" stroke-width=".6"/>`;

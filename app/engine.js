@@ -15,16 +15,16 @@ import { L, tr, t, tt } from './i18n.js';
 import { deepClone } from './dom.js';
 
 export const RUN_VERSION = 1;
-export const DAY0 = 9 * 3600; // лабораторное время начинается «День 1 · 09:00»
+export const DAY0 = 9 * 3600; // лабораторное время начинается «День 1, 09:00»
 
-/** Время в формате «День 1 · 09:12». */
+/** Время в формате «День 1, 09:12». */
 export function clockText(sec, short = false) {
   const tt = Math.max(0, Math.round(sec)) + DAY0;
   const d = Math.floor(tt / 86400) + 1;
   const m = Math.floor(tt / 60) % 1440;
   const hm = String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
   if (short) return (d > 1 ? t('dayShort') + d + ' ' : '') + hm;
-  return `${t('day')} ${d} · ${hm}`;
+  return `${t('day')} ${d}, ${hm}`;
 }
 export function dayOf(sec) { return Math.floor((Math.max(0, sec) + DAY0) / 86400) + 1; }
 

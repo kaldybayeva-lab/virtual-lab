@@ -65,7 +65,7 @@ const e2 = {
   setup(S, lc) { lc.c.stir = false; S.T = Math.min(S.T, 4); },
   add: {
     label: L('Порция KI (0,5 мл)', 'KI порциясы (0,5 мл)', 'KI portion (0.5 mL)'), total: PORTIONS, big: true,
-    group: L('Раствор KI · интервал между порциями', 'KI ерітіндісі · порциялар арасындағы аралық', 'KI solution · interval between portions'),
+    group: L('Раствор KI: интервал между порциями', 'KI ерітіндісі: порциялар арасындағы аралық', 'KI solution: interval between portions'),
     rhythms: [[0, L('вручную', 'қолмен', 'by hand')], [30, L('30 с', '30 с', '30 s')], [15, L('15 с', '15 с', '15 s')], [3, L('3 с', '3 с', '3 s')]],
     onAdd(S, lc, ctx) {
       if (S.k.t0 == null) { S.k.t0 = ctx.now(); ctx.log(L('Начато прибавление раствора KI', 'KI ерітіндісін қосу басталды', 'Addition of the KI solution started')); }

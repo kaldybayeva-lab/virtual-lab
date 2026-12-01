@@ -89,7 +89,7 @@ const s3 = {
     '<ol><li>Аздаған Cu(OH)₂ алыңыз: 5 % CuSO₄-тің <b>2–3 тамшысын</b> 10 % NaOH-тың <b>3–4 тамшысымен</b> араластырыңыз (көгілдір тұнба). Мұны бірден екі пробиркада жасаңыз.</li><li>1-пробиркаға <b>1–2 мл</b> глицин ерітіндісін құйып, шайқаңыз.</li><li>Салыстыру үшін 2-пробиркаға <b>1–2 мл</b> су құйып, шайқаңыз.</li></ol>',
     '<ol><li>Prepare a little Cu(OH)₂: mix <b>2–3 drops</b> of 5 % CuSO₄ with <b>3–4 drops</b> of 10 % NaOH (blue precipitate). Do this in two tubes at once.</li><li>To tube 1 add <b>1–2 mL</b> of glycine solution and shake.</li><li>For comparison, add <b>1–2 mL</b> of water to tube 2 and shake.</li></ol>'),
   need: L('Проведите пробу и запишите наблюдение', 'Сынаманы жүргізіп, бақылауды жазыңыз', 'Do the test and record the observation'),
-  tubes: [{ id: 'g', label: L('1 · глицин', '1 · глицин', '1 · glycine') }, { id: 'w', label: L('2 · вода', '2 · су', '2 · water') }],
+  tubes: [{ id: 'g', label: L('1. глицин', '1. глицин', '1. glycine') }, { id: 'w', label: L('2. вода', '2. су', '2. water') }],
   reset: true,
   sceneBack: benchBack(['g', 'w']),
   reagents: [

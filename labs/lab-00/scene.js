@@ -69,7 +69,7 @@ function sandBox() {
   return `<rect x="6" y="204" width="38" height="26" rx="2" fill="#c9a96a" stroke="var(--muted)"/><rect x="6" y="204" width="38" height="5" fill="#a4864d"/>${text(25, 222, L('ПЕСОК', 'ҚҰМ', 'SAND'), 'l00-sign')}`;
 }
 function hoodBox(o = {}) {
-  return `<rect class="met" x="284" y="8" width="72" height="144" rx="5"/><rect x="290" y="24" width="60" height="124" rx="3" fill="var(--scene)"/><rect class="gl" x="290" y="24" width="60" height="60" rx="2"/><rect class="metd" x="290" y="82" width="60" height="4"/>`
+  return `<rect class="met" x="284" y="8" width="72" height="144" rx="5"/><rect x="290" y="24" width="60" height="124" rx="3" fill="var(--scene)"/><rect class="gl pane" x="290" y="24" width="60" height="60" rx="2"/><rect class="metd" x="290" y="82" width="60" height="4"/>`
     + `<path class="gl" d="M316 118 L316 128 L306 146 L334 146 L324 128 L324 118 Z"/><circle cx="346" cy="16" r="3.5" fill="var(--good)"/>`
     + (o.air !== false ? [302, 320, 338].map((x, i) => `<path class="airp" style="animation-delay:${i * 0.4}s" d="M${x} 112 l0 -18 m-4 5 l4 -5 l4 5" fill="none" stroke="var(--accent)" stroke-width="1.6" stroke-linecap="round"/>`).join('') : '');
 }
@@ -211,7 +211,7 @@ export function dilutionScene(S) {
   if (D.pour) s += `<path d="M250 110 Q230 96 206 104" fill="none" stroke="rgba(236,212,110,.85)" stroke-width="2.4"/>`;
   if (D.spatter) s += [[120, 74], [140, 66], [206, 70], [96, 84], [226, 82]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.2" fill="var(--liq-y)" stroke="var(--glass)" stroke-width=".5"/>`).join('') + steam(165, 84, true);
   if (D.stir) s += `<line class="stir" style="transform-origin:150px 20px" x1="150" y1="20" x2="140" y2="210" stroke="var(--glass)" stroke-width="3.2" stroke-linecap="round"/>`;
-  s += text(165, 244, L(`воды ${n(D.water || 0, 0)} мл · кислоты ${n(D.acid || 0, 0)} мл`, `су ${n(D.water || 0, 0)} мл · қышқыл ${n(D.acid || 0, 0)} мл`, `water ${n(D.water || 0, 0)} mL · acid ${n(D.acid || 0, 0)} mL`));
+  s += text(165, 244, L(`воды ${n(D.water || 0, 0)} мл, кислоты ${n(D.acid || 0, 0)} мл`, `су ${n(D.water || 0, 0)} мл, қышқыл ${n(D.acid || 0, 0)} мл`, `water ${n(D.water || 0, 0)} mL, acid ${n(D.acid || 0, 0)} mL`));
   return scene(s);
 }
 

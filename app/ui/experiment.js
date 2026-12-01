@@ -38,7 +38,7 @@ export async function experimentPage(root, env, lab, exp) {
   const hintBox = h('div', { class: 'hintbox', hidden: true, 'aria-live': 'polite' });
   const need = h('span', { class: 'need' });
   const hintB = btn(t('hint'), () => takeHint(), 'ghost');
-  const nextB = btn(t('next') + ' →', () => goNext(), 'pri');
+  const nextB = btn(t('next'), () => goNext(), 'pri');
   const bar = h('div', { class: 'actionbar' }, need, hintsEnabled ? hintB : null, nextB);
   const panel = h('section', { class: 'card panel', 'aria-labelledby': 'step-title' }, meta, title, instr, controls, fb, hintBox, bar);
   title.id = 'step-title';
@@ -51,8 +51,8 @@ export async function experimentPage(root, env, lab, exp) {
   }, 'sm danger');
   const head = h('div', { class: 'pagehead' },
     h('div', null,
-      h('a', { class: 'backlink', href: `#/lab/${lab.number}` }, '← ' + labName(lab)),
-      h('div', { class: 'eyebrow' }, labName(lab) + ' · ' + tr(lab.title)),
+      h('a', { class: 'backlink', href: `#/lab/${lab.number}` }, labName(lab)),
+      h('div', { class: 'eyebrow' }, h('span', null, labName(lab)), h('span', null, tr(lab.title))),
       h('h1', null, expName(lab, exp.id) + '. ' + tr(exp.title))),
     h('div', { class: 'topr' }, clock, restartB));
   root.append(head, stages);
@@ -117,12 +117,12 @@ export async function experimentPage(root, env, lab, exp) {
       const done = progress.results && progress.results[e.id] && (!progress.runs[e.id] || progress.runs[e.id].status === 'done');
       const cls = e.id === exp.id ? 'now' : done ? 'done' : '';
       const a = h('a', { class: 'xt ' + cls, href: `#/lab/${lab.number}/exp/${e.id}`, 'aria-current': e.id === exp.id ? 'step' : null },
-        h('span', { class: 'xl' }, `${i + 1} · ${tr(e.title)}`), segsEl(stepSegs(e, r), 'segs fill'));
+        h('span', { class: 'xl' }, h('i', { class: 'n' }, String(i + 1)), h('span', null, tr(e.title))), segsEl(stepSegs(e, r), 'segs fill'));
       if (i > ri && !done && !(progress.results || {})[lab.experiments[i - 1]?.id]) { a.removeAttribute('href'); a.setAttribute('aria-disabled', 'true'); }
       stages.append(a);
     });
     if (lab.admissionAfterExperiments) stages.append(h('a', { class: 'xt mini', href: `#/lab/${lab.number}/admission` }, h('span', { class: 'xl' }, t('finalTest'))));
-    stages.append(h('a', { class: 'xt mini', href: `#/lab/${lab.number}/report` }, h('span', { class: 'xl' }, t('report') + ' →')));
+    stages.append(h('a', { class: 'xt mini', href: `#/lab/${lab.number}/report` }, h('span', { class: 'xl' }, t('report'))));
   }
   function drawScene() {
     if (!ctx || ctx.stand) return; // шаг сам показывает интерактивный стенд (полка)
@@ -161,14 +161,14 @@ export async function experimentPage(root, env, lab, exp) {
     if (hintsEnabled) {
       hintB.disabled = lvl >= 3;
       const cost = nextHintCost(lvl);
-      hintB.textContent = (lvl ? t('hintMore') : t('hint')) + (lvl < 3 ? (cost ? ` · −${pts(cost)}` : '') : '');
+      hintB.textContent = (lvl ? t('hintMore') : t('hint')) + (lvl < 3 ? (cost ? ` (−${pts(cost)})` : '') : '');
       hintB.title = lvl >= 3 ? t('hintNoMore') : cost ? t('hintCost', { p: pts(cost) }) : t('hintFree');
     }
   }
   function drawBar() {
     const solved = runner.isSolved(), last = runner.stepIndex >= exp.steps.length - 1;
     nextB.disabled = !solved || run.status !== 'active';
-    nextB.textContent = last ? t('finishExp') + ' ✓' : t('next') + ' →';
+    nextB.textContent = last ? t('finishExp') + ' ✓' : t('next');
     need.textContent = solved ? t('stepDone') + ' ✓' : tr(runner.step.need || '');
   }
   function drawLog() {
@@ -191,7 +191,7 @@ export async function experimentPage(root, env, lab, exp) {
     const step = runner.step, type = runner.type;
     ctx = makeCtx();
     const n = exp.steps.length, k = runner.stepIndex + 1;
-    meta.textContent = t('step', { k, n }) + (step.stage ? ' · ' + tr(step.stage) : '');
+    meta.replaceChildren(h('span', null, t('step', { k, n })), ...(step.stage ? [h('span', null, tr(step.stage))] : []));
     title.textContent = tr(step.title);
     instr.innerHTML = tr(step.instr || '');
     controls.innerHTML = '';
@@ -257,9 +257,9 @@ export async function experimentPage(root, env, lab, exp) {
     const i = lab.experiments.findIndex((e) => e.id === exp.id);
     const nx = lab.experiments[i + 1];
     controls.append(h('div', { class: 'row', style: 'margin-top:12px' },
-      nx ? h('a', { class: 'b pri', href: `#/lab/${lab.number}/exp/${nx.id}` }, expName(lab, nx.id) + ' →')
-        : lab.admissionAfterExperiments ? h('a', { class: 'b pri', href: `#/lab/${lab.number}/admission` }, t('finalTest') + ' →')
-        : h('a', { class: 'b pri', href: `#/lab/${lab.number}/report` }, t('report') + ' →'),
+      nx ? h('a', { class: 'b pri', href: `#/lab/${lab.number}/exp/${nx.id}` }, expName(lab, nx.id))
+        : lab.admissionAfterExperiments ? h('a', { class: 'b pri', href: `#/lab/${lab.number}/admission` }, t('finalTest'))
+        : h('a', { class: 'b pri', href: `#/lab/${lab.number}/report` }, t('report')),
       h('a', { class: 'b', href: `#/lab/${lab.number}` }, t('toLab')),
       nx ? h('a', { class: 'b', href: `#/lab/${lab.number}/report` }, t('report')) : null));
     fb.hidden = true; hintBox.hidden = true; readouts.innerHTML = '';

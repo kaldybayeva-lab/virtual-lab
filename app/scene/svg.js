@@ -9,8 +9,21 @@ import { esc, clamp } from '../dom.js';
 
 const f1 = (x) => Math.round(x * 10) / 10;
 
-/** Общие градиенты сцены: металл штатива, вода бани, резиновая груша, блик стекла. Цвета — из темы. */
+/**
+ * Общие градиенты сцены: металл штатива, вода бани, резиновая груша, а также объём — стекло (тень по краям и блик),
+ * корпус прибора, столешница и её торец. Цвета — из темы (app/tokens.css).
+ * vg-lit — светлая подложка под растворами и осадками: на синем фоне стенда их цвет остаётся таким же, как на белом.
+ * Правила с url(#…) лежат в <style> самой сцены: так ссылка на градиент всегда ищется в документе, а не рядом с файлом CSS.
+ */
 const DEFS = `<defs>
+<linearGradient id="vg-glass" x1="0" x2="1"><stop offset="0" style="stop-color:var(--glass-sh)"/><stop offset=".07" style="stop-color:var(--glass-mid)"/><stop offset=".15" style="stop-color:var(--glass-mid)"/><stop offset=".19" style="stop-color:var(--glass-spec)"/><stop offset=".23" style="stop-color:var(--glass-mid)"/><stop offset=".8" style="stop-color:var(--glass-mid)"/><stop offset=".94" style="stop-color:var(--glass-sh)"/><stop offset="1" style="stop-color:var(--glass-sh2)"/></linearGradient>
+<linearGradient id="vg-dev" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--dev-hi)"/><stop offset=".55" style="stop-color:var(--dev)"/><stop offset="1" style="stop-color:var(--devf)"/></linearGradient>
+<linearGradient id="vg-benchtop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--bench-hi)"/><stop offset="1" style="stop-color:var(--bench-top)"/></linearGradient>
+<radialGradient id="vg-sphere" cx=".36" cy=".3" r=".78"><stop offset="0" style="stop-color:var(--glass-spec)"/><stop offset=".16" style="stop-color:var(--glass-mid)"/><stop offset=".72" style="stop-color:var(--glass-mid)"/><stop offset="1" style="stop-color:var(--glass-sh2)"/></radialGradient>
+<linearGradient id="vg-mantle" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--mantle-hi)"/><stop offset="1" style="stop-color:var(--mantle)"/></linearGradient>
+<filter id="vg-lit" x="-2%" y="-2%" width="104%" height="104%" color-interpolation-filters="sRGB"><feFlood style="flood-color:var(--lit);flood-opacity:var(--lit-a)" result="w"/><feComposite in="w" in2="SourceAlpha" operator="in" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<linearGradient id="vg-benchfront" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--bench)"/><stop offset="1" style="stop-color:var(--bench-lo)"/></linearGradient>
+<style>.scenebox .gl,.scenebox .glf{fill:url(#vg-glass)}.scenebox .dev,.scenebox .met{fill:url(#vg-dev)}.scenebox .sv-benchtop{fill:url(#vg-benchtop)}.scenebox .sv-bench{fill:url(#vg-benchfront)}.scenebox .bulb{fill:url(#vg-sphere)}.scenebox .dev.mantle{fill:url(#vg-mantle)}.scenebox:not(.stand) .liq,.scenebox:not(.stand) .ppt{filter:url(#vg-lit)}</style>
 <linearGradient id="vg-metal" x1="0" x2="1"><stop offset="0" style="stop-color:var(--metal-dark)"/><stop offset=".35" style="stop-color:var(--metal)"/><stop offset=".6" style="stop-color:var(--metal-hi)"/><stop offset="1" style="stop-color:var(--metal-dark)"/></linearGradient>
 <linearGradient id="vg-water" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--water-top)"/><stop offset="1" style="stop-color:var(--water-bot)"/></linearGradient>
 <radialGradient id="vg-bulb" cx=".35" cy=".3" r=".8"><stop offset="0" style="stop-color:var(--rubber-hi)"/><stop offset="1" style="stop-color:var(--rubber)"/></radialGradient>
@@ -43,6 +56,11 @@ export function split2(s) {
   if (typeof s !== 'object' || !s) return one(s);
   const r = Object.fromEntries(Object.entries(s).map(([k, v]) => [k, one(v)]));
   return [0, 1].map((i) => Object.fromEntries(Object.keys(r).map((k) => [k, r[k][i]])));
+}
+
+/** Шлиф (матовое соединение на горле): тёмная полоска с двумя светлыми рисками. */
+function joint(x, y, w, h) {
+  return `<rect class="joint" x="${f1(x)}" y="${f1(y)}" width="${f1(w)}" height="${f1(h)}" rx="1.5"/><path class="jointl" d="M${f1(x + 1.5)} ${f1(y + h * 0.36)} H${f1(x + w - 1.5)} M${f1(x + 1.5)} ${f1(y + h * 0.68)} H${f1(x + w - 1.5)}"/>`;
 }
 
 /** Блик на стекле (вертикальная светлая полоска). */
@@ -208,7 +226,7 @@ export function hotplate(o = {}) {
 
 /** Колбонагреватель (полусферическая чаша). power 0…3 — накал. */
 export function mantle(cx = 180, cy = 196, r = 46, power = 0) {
-  return `<ellipse class="shadow" cx="${cx}" cy="${cy + r - 1}" rx="${r + 8}" ry="3"/><path class="dev" d="M${cx - r - 6} ${cy - 8} Q${cx - r - 6} ${cy + r - 4} ${cx} ${cy + r - 2} Q${cx + r + 6} ${cy + r - 4} ${cx + r + 6} ${cy - 8} Z"/><path class="devf" d="M${cx - r - 2} ${cy + 14} Q${cx} ${cy + r + 2} ${cx + r + 2} ${cy + 14} Q${cx + r + 4} ${cy + r - 6} ${cx} ${cy + r - 3} Q${cx - r - 4} ${cy + r - 6} ${cx - r - 2} ${cy + 14} Z"/>
+  return `<ellipse class="shadow" cx="${cx}" cy="${cy + r - 1}" rx="${r + 8}" ry="3"/><path class="dev mantle" d="M${cx - r - 6} ${cy - 8} Q${cx - r - 6} ${cy + r - 4} ${cx} ${cy + r - 2} Q${cx + r + 6} ${cy + r - 4} ${cx + r + 6} ${cy - 8} Z"/><path class="devf mantle-in" d="M${cx - r - 2} ${cy + 14} Q${cx} ${cy + r + 2} ${cx + r + 2} ${cy + 14} Q${cx + r + 4} ${cy + r - 6} ${cx} ${cy + r - 3} Q${cx - r - 4} ${cy + r - 6} ${cx - r - 2} ${cy + 14} Z"/>
 <path d="M${cx - r} ${cy - 8} Q${cx - r} ${cy + r - 12} ${cx} ${cy + r - 10} Q${cx + r} ${cy + r - 12} ${cx + r} ${cy - 8}" fill="none" stroke="var(--hot)" stroke-width="3" opacity="${[0, 0.35, 0.65, 1][power] || 0}"/>
 <circle class="knob" cx="${cx + r - 2}" cy="${cy + 26}" r="6"/><circle cx="${cx - r + 6}" cy="${cy + 26}" r="3" fill="var(--hot)" opacity="${power ? 1 : 0.15}"/>`;
 }
@@ -250,7 +268,7 @@ export function pump(on = false) {
 export function hood(o = {}) {
   return `<rect class="dev" x="44" y="10" width="272" height="222" rx="8"/><rect class="devf" x="44" y="10" width="272" height="20" rx="8"/><rect x="58" y="34" width="244" height="190" rx="4" fill="var(--scene)"/>
 ${o.air ? `<g>${[100, 180, 260].map((x, i) => `<path class="airp" style="animation-delay:${i * 0.4}s" d="M${x} 160 l0 -40 m-6 8 l6 -8 l6 8" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/>`).join('')}</g>` : ''}
-<rect class="gl" x="58" y="34" width="244" height="${o.sashLow === false ? 40 : 92}" rx="3"/><rect class="metd" x="58" y="${o.sashLow === false ? 72 : 124}" width="244" height="6"/>
+<rect class="gl pane" x="58" y="34" width="244" height="${o.sashLow === false ? 40 : 92}" rx="3"/><rect class="metd" x="58" y="${o.sashLow === false ? 72 : 124}" width="244" height="6"/>
 <rect class="pnl" x="88" y="178" width="30" height="46" rx="4"/><rect class="nox" x="128" y="178" width="30" height="46" rx="4" opacity=".3"/><path class="gl" d="M200 170 L200 190 L184 222 L232 222 L216 190 L216 170 Z"/>
 <circle cx="294" cy="22" r="5" fill="var(--good)" opacity="${o.air ? 1 : 0.2}"/>${text(284, 26, { ru: 'тяга', kk: 'тартым', en: 'airflow' }, 'lbl', 'end')}${text(58, 26, { ru: 'вытяжной шкаф', kk: 'тартпа шкаф', en: 'fume hood' }, 'lbl', 'start')}${o.extra || ''}`;
 }
@@ -272,15 +290,21 @@ export function rbFlask(o = {}) {
   const cx = o.cx ?? 180, cy = o.cy ?? 180, r = o.r ?? 34, id = o.id || 'rb';
   const ly = cy + r - clamp(o.frac || 0, 0, 1) * 2 * r;
   return `<defs><clipPath id="${id}-c"><circle cx="${cx}" cy="${cy}" r="${r - 1}"/></clipPath></defs><g clip-path="url(#${id}-c)"><rect class="liq" x="${cx - r}" y="${f1(ly)}" width="${2 * r}" height="${f1(cy + r - ly)}"${o.color ? ` style="fill:${o.color}"` : ''}/>${o.boiling ? bubbles(cx - r * 0.6, cy + r * 0.7, r * 1.2, 6) : ''}${o.chips ? `<circle cx="${cx - 6}" cy="${cy + r - 5}" r="2" class="metd"/><circle cx="${cx + 5}" cy="${cy + r - 4}" r="2" class="metd"/>` : ''}</g>
-<circle class="gls" cx="${cx}" cy="${cy}" r="${r}"/><rect class="gl" x="${cx - 8}" y="${cy - r - 34}" width="16" height="36"/><path class="hl" d="M${f1(cx - r * 0.72)} ${f1(cy - r * 0.1)} A${f1(r * 0.75)} ${f1(r * 0.75)} 0 0 1 ${f1(cx - r * 0.25)} ${f1(cy - r * 0.66)}" style="stroke-width:2.6"/>${shine(cx - 4, cy - r - 30, cx - 4, cy - r - 2, 1.6)}`;
+<circle class="gls bulb" cx="${cx}" cy="${cy}" r="${r}"/><rect class="gl" x="${cx - 8}" y="${cy - r - 34}" width="16" height="36"/>${joint(cx - 9, cy - r - 34, 18, 11)}<path class="hl" d="M${f1(cx - r * 0.72)} ${f1(cy - r * 0.1)} A${f1(r * 0.75)} ${f1(r * 0.75)} 0 0 1 ${f1(cx - r * 0.25)} ${f1(cy - r * 0.66)}" style="stroke-width:2.6"/>${shine(cx - 4, cy - r - 30, cx - 4, cy - r - 2, 1.6)}`;
 }
 
-/** Обратный холодильник (вертикальный) над точкой (cx, by). waterIn — 'bottom' | 'top' | null. */
+/** Обратный холодильник (вертикальный, шариковый) над точкой (cx, by). waterIn — 'bottom' | 'top' | null. */
 export function condenser(o = {}) {
   const cx = o.cx ?? 180, by = o.by ?? 112, hh = o.hh ?? 96;
-  const t = by - hh;
-  return `<rect class="gl" x="${cx - 7}" y="${t}" width="14" height="${hh}"/><rect x="${cx - 14}" y="${t + 10}" width="28" height="${hh - 20}" rx="6" fill="${o.water ? 'var(--liquid)' : 'var(--glass-fill)'}" stroke="var(--glass)" stroke-width="1.6"/>${shine(cx - 10, t + 16, cx - 10, by - 16, 1.8)}
-<line x1="${cx + 14}" y1="${o.waterIn === 'top' ? t + 16 : by - 16}" x2="${cx + 30}" y2="${o.waterIn === 'top' ? t + 16 : by - 16}" stroke="var(--glass)" stroke-width="3"/><line x1="${cx - 14}" y1="${o.waterIn === 'top' ? by - 16 : t + 16}" x2="${cx - 30}" y2="${o.waterIn === 'top' ? by - 16 : t + 16}" stroke="var(--glass)" stroke-width="3"/>`;
+  const t = by - hh, jy = t + 10, jh = hh - 20;
+  // внутренняя трубка — цепочка шариков внутри рубашки, прямые участки — только у шлифов
+  const n = Math.max(3, Math.round((jh - 8) / 15)), step = (jh - 8) / n;
+  let bulbs = '';
+  for (let i = 0; i < n; i++) bulbs += `<ellipse class="gls bulb" cx="${cx}" cy="${f1(jy + 4 + step * (i + 0.5))}" rx="6.4" ry="${f1(step / 2)}" style="stroke-width:1.4"/>`;
+  const inY = o.waterIn === 'top' ? t + 16 : by - 16, outY = o.waterIn === 'top' ? by - 16 : t + 16;
+  return `<rect class="gl" x="${cx - 5}" y="${t}" width="10" height="12"/><rect class="gl" x="${cx - 5}" y="${by - 12}" width="10" height="12"/>
+${o.water ? `<rect class="liq" x="${cx - 13}" y="${jy + 1}" width="26" height="${jh - 2}" rx="5"/>` : ''}<rect class="gl" x="${cx - 14}" y="${jy}" width="28" height="${jh}" rx="6"/>${bulbs}${joint(cx - 8, by - 9, 16, 9)}${joint(cx - 8, t, 16, 8)}${shine(cx - 10, t + 16, cx - 10, by - 16, 1.8)}
+<line x1="${cx + 14}" y1="${inY}" x2="${cx + 30}" y2="${inY}" stroke="var(--glass)" stroke-width="3" stroke-linecap="round"/><line x1="${cx - 14}" y1="${outY}" x2="${cx - 30}" y2="${outY}" stroke="var(--glass)" stroke-width="3" stroke-linecap="round"/>`;
 }
 
 /** Делительная воронка. layers: [{frac, color}] снизу вверх. */
@@ -290,10 +314,10 @@ export function sepFunnel(o = {}) {
   let y = top + 150, layers = '';
   for (const l of o.layers || []) {
     const hh = l.frac * 120;
-    layers += `<rect x="${cx - 50}" y="${f1(y - hh)}" width="100" height="${f1(hh)}" style="fill:${l.color || 'var(--liquid)'}"/>`;
+    layers += `<rect class="liq" x="${cx - 50}" y="${f1(y - hh)}" width="100" height="${f1(hh)}" style="fill:${l.color || 'var(--liquid)'}"/>`;
     y -= hh;
   }
-  return `<defs><clipPath id="${id}-c"><path d="${P}"/></clipPath></defs><g clip-path="url(#${id}-c)">${layers}</g><path class="gl" d="${P}"/>${shine(cx - 18, top + 50, cx - 14, top + 110, 2.4)}<rect class="metd" x="${cx - 12}" y="${top + 150}" width="24" height="7" rx="2"/><rect class="gl" x="${cx - 2}" y="${top + 157}" width="4" height="26"/><rect class="metd" x="${cx - 10}" y="${top - 8}" width="20" height="9" rx="3"/>`;
+  return `<defs><clipPath id="${id}-c"><path d="${P}"/></clipPath></defs><g clip-path="url(#${id}-c)">${layers}</g><path class="gl" d="${P}"/>${shine(cx - 18, top + 50, cx - 14, top + 110, 2.4)}<rect class="metd" x="${cx - 12}" y="${top + 150}" width="24" height="7" rx="2"/><rect class="gl" x="${cx - 2}" y="${top + 157}" width="4" height="26"/>${joint(cx - 10, top - 8, 20, 9)}`;
 }
 
 /** Лабораторный штатив с лапкой. */

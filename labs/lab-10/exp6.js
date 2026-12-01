@@ -29,11 +29,11 @@ const s0 = {
 /* ---------- 2. Проба ---------- */
 const ids = ['ph', 'res', 'hq', 'sal', 'eth'];
 const fTubes = [
-  { id: 'ph', label: L('1 · фенол', '1 · фенол', '1 · phenol'), short: '1' },
-  { id: 'res', label: L('2 · резорцин', '2 · резорцин', '2 · resorcinol'), short: '2' },
-  { id: 'hq', label: L('3 · гидрохинон', '3 · гидрохинон', '3 · hydroquinone'), short: '3' },
-  { id: 'sal', label: L('4 · салициловая к-та', '4 · салицил қ-лы', '4 · salicylic acid'), short: '4' },
-  { id: 'eth', label: L('5 · этанол (контроль)', '5 · этанол (бақылау)', '5 · ethanol (control)'), short: '5' },
+  { id: 'ph', label: L('1. фенол', '1. фенол', '1. phenol'), short: '1' },
+  { id: 'res', label: L('2. резорцин', '2. резорцин', '2. resorcinol'), short: '2' },
+  { id: 'hq', label: L('3. гидрохинон', '3. гидрохинон', '3. hydroquinone'), short: '3' },
+  { id: 'sal', label: L('4. салициловая к-та', '4. салицил қ-лы', '4. salicylic acid'), short: '4' },
+  { id: 'eth', label: L('5. этанол (контроль)', '5. этанол (бақылау)', '5. ethanol (control)'), short: '5' },
 ];
 function paint(t, id, S, now) {
   if (!t.fe) { t.color = null; return; }
@@ -79,7 +79,7 @@ const s1 = {
       : L('Цвет комплекса Fe³⁺ зависит от числа и положения OH-групп; гидрохинон окисляется Fe³⁺ до п-бензохинона; спирт (этанол) окраски не даёт.', 'Fe³⁺ кешенінің түсі OH-топтарының саны мен орнына байланысты; гидрохинон Fe³⁺-пен п-бензохинонға дейін тотығады; спирт (этанол) түс бермейді.', 'The colour of the Fe³⁺ complex depends on the number and position of the OH groups; hydroquinone is oxidised by Fe³⁺ to p-benzoquinone; the alcohol (ethanol) gives no colour.')),
   },
   onDone(S, tb) { S.e6.res = { dirty: !!S.e6.dirty, qh: !!tb.hq.qh, masked: ids.some((k) => tb[k].fe > 3) }; },
-  scene: (S, local) => tubesScene(fTubes, local, { cap: 3, title: L('1 фенол · 2 резорцин · 3 гидрохинон · 4 салицил. к-та · 5 этанол', '1 фенол · 2 резорцин · 3 гидрохинон · 4 салицил қ. · 5 этанол', '1 phenol · 2 resorcinol · 3 hydroquinone · 4 salicylic · 5 ethanol') }),
+  scene: (S, local) => tubesScene(fTubes, local, { cap: 3, title: L('1 фенол, 2 резорцин, 3 гидрохинон, 4 салицил. к-та, 5 этанол', '1 фенол, 2 резорцин, 3 гидрохинон, 4 салицил қ., 5 этанол', '1 phenol, 2 resorcinol, 3 hydroquinone, 4 salicylic, 5 ethanol') }),
   hint1: L('Налейте растворы во все пробирки, затем в каждую — 1 каплю FeCl₃ и понаблюдайте минуту (гидрохинон меняет цвет со временем).', 'Ерітінділерді барлық пробиркаларға құйып, содан кейін әрқайсысына 1 тамшы FeCl₃ қосып, бір минут бақылаңыз (гидрохинон уақыт өте түсін өзгертеді).', 'Fill all the tubes, then add 1 drop of FeCl₃ to each and watch for a minute (hydroquinone changes colour with time).'),
   hint2: L('По методичке — 1–2 капли FeCl₃, больше 3 не прибавляйте: избыток даёт жёлто-бурую окраску самого FeCl₃ и маскирует цвет комплекса.', 'Әдістеме бойынша — FeCl₃-тің 1–2 тамшысы, 3-тен артық қоспаңыз: артығы FeCl₃-тің өз сары-қоңыр түсін беріп, кешен түсін жасырады.', 'The manual says 1–2 drops of FeCl₃; do not add more than 3: the excess gives the yellow-brown colour of FeCl₃ itself and masks the complex.'),
   hint3: L('«Налить по 1 мл» → «+1 капля во все пробирки» → «Наблюдать 1 мин».', '«1 мл-ден құю» → «Барлық пробиркаға +1 тамшы» → «1 мин бақылау».', '“Put 1 mL” → “+1 drop into every tube” → “Watch for 1 min”.'),
@@ -97,7 +97,7 @@ const s2 = {
   title: L('Что показывает контроль', 'Бақылау нені көрсетеді', 'What the control shows'),
   instr: L('<p>Посмотрите на пробирку 5 (этанол + FeCl₃). Какой вывод можно сделать?</p>', '<p>5-пробиркаға (этанол + FeCl₃) қараңыз. Қандай қорытынды жасауға болады?</p>', '<p>Look at tube 5 (ethanol + FeCl₃). What can you conclude?</p>'),
   need: L('Сделайте вывод по контролю', 'Бақылау бойынша қорытынды жасаңыз', 'Draw a conclusion from the control'),
-  scene: (S) => tubesScene([{ id: 'x', short: L('5 · этанол + FeCl₃', '5 · этанол + FeCl₃', '5 · ethanol + FeCl₃') }], { tubes: { x: { v: 1.05, color: S.e6.dirty ? C.ethDirty : C.eth } } }, { cap: 3 }),
+  scene: (S) => tubesScene([{ id: 'x', short: L('5. этанол + FeCl₃', '5. этанол + FeCl₃', '5. ethanol + FeCl₃') }], { tubes: { x: { v: 1.05, color: S.e6.dirty ? C.ethDirty : C.eth } } }, { cap: 3 }),
   question: L('Что означает результат контрольной пробы?', 'Бақылау сынамасының нәтижесі нені білдіреді?', 'What does the control result mean?'),
   options: [
     { id: 'valid', label: L('Контроль бесцветен (лишь бледно-жёлтый цвет FeCl₃): спирт не даёт окраски, окраска в пробирках 1–4 вызвана фенольной OH-группой', 'Бақылау түссіз (тек FeCl₃-тің ақшыл сары түсі): спирт түс бермейді, 1–4 пробиркалардағы түс фенолдық OH-тобынан', 'The control is colourless (only the pale yellow of FeCl₃): the alcohol gives no colour, so the colours in tubes 1–4 are due to the phenolic OH group'),

@@ -182,7 +182,7 @@ const s6 = {
   setup(S, lc) { if (S.bath.in) S.T = Math.max(S.Tb + 1.5, Math.min(S.T, 4)); lc.pend = 0; },
   add: {
     label: L('Капля', 'Тамшы', 'Drop'), total: 60, big: true,
-    group: L('Капельная пипетка · интервал между каплями', 'Тамшуыр · тамшылар арасындағы аралық', 'Dropping pipette · interval between drops'),
+    group: L('Капельная пипетка: интервал между каплями', 'Тамшуыр: тамшылар арасындағы аралық', 'Dropping pipette: interval between drops'),
     rhythms: [[0, L('вручную', 'қолмен', 'by hand')], [15, L('15 с', '15 с', '15 s')], [10, L('10 с', '10 с', '10 s')], [6, L('6 с', '6 с', '6 s')]],
     onAdd(S, lc, ctx) {
       const N = S.nit;

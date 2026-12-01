@@ -20,8 +20,8 @@ export async function admissionPage(root, env, entry, lab) {
   const progress = store.loadLab(entry.id);
   const save = () => store.saveLab(entry.id, progress);
   const back = `#/lab/${entry.number}`;
-  root.append(h('a', { class: 'backlink', href: back }, '← ' + t('toLab')),
-    h('div', { class: 'section' }, h('div', { class: 'eyebrow' }, labName({ id: entry.id, display: entry.display }) + ' · ' + tr(lab.title)), h('h1', null, lab.admissionAfterExperiments ? t('finalTest') : t('admission'))));
+  root.append(h('a', { class: 'backlink', href: back }, t('toLab')),
+    h('div', { class: 'section' }, h('div', { class: 'eyebrow' }, h('span', null, labName({ id: entry.id, display: entry.display })), h('span', null, tr(lab.title))), h('h1', null, lab.admissionAfterExperiments ? t('finalTest') : t('admission'))));
   const main = h('div');
   root.append(main);
 
@@ -120,7 +120,7 @@ export async function admissionPage(root, env, entry, lab) {
     if (st.status === 'approved') {
       const after = lab.admissionAfterExperiments;
       box.append(h('p', { class: 'fb good' }, after ? t('briefingApproved') : t('admApproved')), st.comment ? h('p', null, h('b', null, t('teacherComment') + ': '), st.comment) : '',
-        h('div', { class: 'row' }, h('a', { class: 'b pri', href: after ? `#/lab/${entry.number}/report` : back }, (after ? t('report') : t('toExperiments')) + ' →')));
+        h('div', { class: 'row' }, h('a', { class: 'b pri', href: after ? `#/lab/${entry.number}/report` : back }, (after ? t('report') : t('toExperiments')))));
     } else if (st.status === 'pending' && q) {
       const note = h('p', { class: 'muted', role: 'status', 'aria-live': 'polite' });
       const sendB = btn(t('sendNow'), async () => {

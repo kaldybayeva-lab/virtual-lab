@@ -1,51 +1,65 @@
 /* Общие токены студента и панели преподавателя: палитра светлой и тёмной темы, шрифты, основа страницы.
    Подключается первым в index.html и teacher/index.html; app/styles.css и teacher/teacher.css — только раскладка и компоненты.
-   Дизайн — по примерам преподавателя (ноябрь 2026): белая страница, тёмно-зелёный и ржаво-оранжевый,
-   семейство PT (ParaType): PT Serif — заголовки, PT Sans — текст, PT Mono — метки и числа. Казахские буквы есть во всех трёх. */
+   Оформление 1.3 — «берлинская лазурь»: белая страница, тёмно-синяя полоса шапки (--band), малиновый цвет фенолфталеина
+   (--rust) — для «идёт сейчас» и того, что ждёт действия. Один шрифт — Geologica (заголовки, текст, числа; цифры табличные).
+   PT Sans остаётся только в подписях на рисунках стенда (--f-scene): он уже, подписи не наезжают на рисунок.
+   Моноширинный (--f-mono, системный) — только экраны приборов и «сырой» текст. Казахские буквы есть в Geologica и PT Sans.
+   Рисунки стенда — объёмная «синька»: посуда на синем фоне с сеткой (--bp-hi … --bp-lo, --bp-grid). Значения токенов рисунка для стенда
+   заданы в app/styles.css (.scenebox); ниже — значения для рисунков вне стенда (значки посуды на белых плитках). */
 :root{
-  --paper:#ffffff; --panel:#ffffff; --soft:#eef3f1; --soft-2:#f4f7f6; --scene:#f6f9f8; --tile-line:#e4ebe8;
-  --ink:#1b2430; --muted:#4c5866; --faint:#8a969f; --line:#dce3e0; --line-2:#c9d3cf;
-  --accent:#0b5d4b; --accent-soft:#e3efea; --accent-ink:#ffffff; --accent-2:#4f7f5a;
-  --rust:#b4632d; --rust-soft:#fbede4; --ochre:#9c7a3c;
-  --warn:#a4521f; --warn-soft:#fbede4; --bad:#b3261e; --bad-soft:#fbe7e4; --good:#0b5d4b; --good-soft:#e3efea;
-  --glass:#7a9b93; --glass-fill:rgba(196,222,214,.32); --liquid:rgba(176,208,212,.6); --liq-y:rgba(232,214,140,.62); --melt:rgba(246,232,170,.85);
-  --ice:#f7fbfb; --ice-edge:#b9d0d0; --bench:#c3cbc8; --metal:#a3aeab; --metal-dark:#5b6764; --screen:#1d2b25; --screen-ink:#86f0b6;
+  --paper:#ffffff; --panel:#ffffff; --soft:#eef2f8; --soft-2:#f5f7fb; --scene:#f8f9fb; --bp-hi:#234a8c; --bp-mid:#1f4280; --bp-lo:#19376b; --bp-grid:rgba(255,255,255,.06); --tile-line:#e3e9f2;
+  --ink:#14213d; --muted:#4a5670; --faint:#8791a5; --line:#dde3ee; --line-2:#c3cddd;
+  --accent:#1d3f7a; --accent-soft:#e3eaf6; --accent-ink:#ffffff; --accent-2:#3f69b0;
+  --rust:#c2186e; --rust-soft:#fce6f0; --ochre:#b07d12;
+  --warn:#a65300; --warn-soft:#fdf0df; --bad:#c4262e; --bad-soft:#fde8e8; --good:#1c7a4c; --good-soft:#e2f3ea;
+  --band:#1d3f7a; --band-ink:#ffffff; --band-soft:#a9c0ea; --band-text:#cfdbf2; --band-pink:#ff9fcd;
+  --glass:#646b76; --glass-fill:rgba(236,239,243,.45); --glass-sh:rgba(112,120,133,.46); --glass-sh2:rgba(88,96,110,.6); --glass-mid:rgba(240,242,246,.3); --glass-spec:rgba(255,255,255,.96); --rod:#aab1bc;
+  --pane:rgba(196,212,234,.3); --lit:#ffffff; --lit-a:0; --joint:#6b5d55; --joint-hi:#b3a59b; --mantle-hi:#a3b5d0; --mantle:#6f86aa; --mantle-in:#51688c;
+  --liquid:rgba(120,186,214,.62); --liq-y:rgba(240,200,70,.85); --melt:rgba(246,232,170,.85);
+  --ice:#ffffff; --ice-edge:#9fb4cf; --bench:#2a2e35; --bench-lo:#1c1f24; --metal:#b4bac3; --metal-dark:#4a5059; --screen:#1f242b; --screen-ink:#86f0b6;
   --solid:#fdfdf8; --solid-y:#f1e7bd; --hot:#e0662e; --nox:#b4632d;
-  --bench-top:#dde4e1; --bench-edge:#aeb8b4; --metal-hi:#e3e8e6; --water-top:rgba(196,222,226,.78); --water-bot:rgba(160,198,206,.78);
-  --rubber:#7d2a20; --rubber-hi:#c0503f; --hl:rgba(255,255,255,.85); --shadow:rgba(27,36,48,.13); --dev:#d3dad7; --devf:#b9c3bf; --knob:#4e5a57; --pad:#b4632d;
-  --f-display:"PT Serif",Georgia,"Times New Roman",serif;
-  --f-body:"PT Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-  --f-mono:"PT Mono",ui-monospace,Menlo,Consolas,monospace;
-  --r:14px; --r-lg:18px;
+  --bench-hi:#565c66; --bench-top:#3a3f48; --bench-edge:#8a919c; --metal-hi:#fafbfc; --water-top:rgba(170,214,232,.6); --water-bot:rgba(110,170,205,.66);
+  --rubber:#7d2a20; --rubber-hi:#c0503f; --hl:rgba(255,255,255,.95); --shadow:rgba(30,34,42,.3); --cast:rgba(30,34,42,.13); --dev-hi:#fdfdfe; --dev:#e6e8ec; --devf:#bfc4cc; --knob:#2b2f36; --pad:#b4632d;
+  --f-display:"Geologica",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --f-body:"Geologica",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --f-scene:"PT Sans","Geologica",system-ui,sans-serif;
+  --f-mono:ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+  --r:10px; --r-lg:14px;
   --bar-h:0px;
   color-scheme:light;
 }
-/* тёмная тема: тот же характер — глубокий зелёно-графитовый фон, светлая зелень и медь */
+/* тёмная тема: глубокий сине-графитовый фон, светлая лазурь и розовый */
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --paper:#0e1412; --panel:#131b18; --soft:#1a2420; --soft-2:#17201c; --scene:#121a17; --tile-line:#1f2a26;
-  --ink:#e6ecea; --muted:#a2b0aa; --faint:#71807a; --line:#26332e; --line-2:#34443e;
-  --accent:#6cc9a8; --accent-soft:#163128; --accent-ink:#06231b; --accent-2:#8fbf94;
-  --rust:#e39361; --rust-soft:#35231a; --ochre:#d3ad6a;
-  --warn:#eba06a; --warn-soft:#35231a; --bad:#ff8b7c; --bad-soft:#3a1915; --good:#6cc9a8; --good-soft:#163128;
-  --glass:#8db3a9; --glass-fill:rgba(120,170,155,.12); --liquid:rgba(120,165,170,.34); --liq-y:rgba(220,190,90,.4); --melt:rgba(230,210,140,.6);
-  --ice:#2a3d3a; --ice-edge:#5f8a84; --bench:#26302d; --metal:#4f5c58; --metal-dark:#93a19c; --screen:#0b130f; --screen-ink:#77eca8;
+  --paper:#0d1424; --panel:#121b2e; --soft:#18233a; --soft-2:#152036; --scene:#161b26; --bp-hi:#1c3b72; --bp-mid:#18335f; --bp-lo:#11254c; --bp-grid:rgba(255,255,255,.05); --tile-line:#1c2740;
+  --ink:#e6ebf5; --muted:#a3aec4; --faint:#6f7a92; --line:#243049; --line-2:#33415e;
+  --accent:#8fb2f5; --accent-soft:#1a2a4a; --accent-ink:#0b1630; --accent-2:#a9c3f7;
+  --rust:#ff7ab8; --rust-soft:#3a1a2c; --ochre:#d3ad6a;
+  --warn:#f0a45a; --warn-soft:#38260f; --bad:#ff8a8a; --bad-soft:#3d1a1d; --good:#6fd3a0; --good-soft:#123227;
+  --band:#152b55; --band-ink:#ffffff; --band-soft:#9db7ea; --band-text:#c3d1ee; --band-pink:#ff9fcd;
+  --glass:#b9c0cc; --glass-fill:rgba(185,192,204,.1); --glass-sh:rgba(185,192,204,.24); --glass-sh2:rgba(185,192,204,.34); --glass-mid:rgba(255,255,255,.04); --glass-spec:rgba(255,255,255,.42); --rod:#8e96a3;
+  --pane:rgba(143,178,245,.09); --lit:#ffffff; --lit-a:0; --joint:#8a7a70; --joint-hi:#c9bcb2; --mantle-hi:#6f86aa; --mantle:#4a6088; --mantle-in:#35486b;
+  --liquid:rgba(110,180,215,.46); --liq-y:rgba(230,196,80,.6); --melt:rgba(230,210,140,.6);
+  --ice:rgba(255,255,255,.22); --ice-edge:#8ea6c6; --bench:#24282f; --bench-lo:#17191e; --metal:#5f6670; --metal-dark:#2c3037; --screen:#0a0d12; --screen-ink:#77eca8;
   --solid:#e9ece4; --solid-y:#e4dcae; --hot:#ff8650; --nox:#e39361;
-  --bench-top:#2a3531; --bench-edge:#3a4843; --metal-hi:#9fb0aa; --water-top:rgba(90,140,150,.35); --water-bot:rgba(70,115,125,.45);
-  --rubber:#8c3a2e; --rubber-hi:#c96a58; --hl:rgba(255,255,255,.16); --shadow:rgba(0,0,0,.4); --dev:#33403b; --devf:#2a3531; --knob:#8d9c97; --pad:#e39361; color-scheme:dark}}
+  --bench-hi:#4a505b; --bench-top:#343941; --bench-edge:#6d7480; --metal-hi:#cfd4db; --water-top:rgba(100,160,200,.34); --water-bot:rgba(70,125,175,.46);
+  --rubber:#8c3a2e; --rubber-hi:#c96a58; --hl:rgba(255,255,255,.3); --shadow:rgba(0,0,0,.45); --cast:rgba(0,0,0,.3); --dev-hi:#555c68; --dev:#414752; --devf:#2f343c; --knob:#cfd4db; --pad:#e39361; color-scheme:dark}}
 :root[data-theme="dark"]{
-  --paper:#0e1412; --panel:#131b18; --soft:#1a2420; --soft-2:#17201c; --scene:#121a17; --tile-line:#1f2a26;
-  --ink:#e6ecea; --muted:#a2b0aa; --faint:#71807a; --line:#26332e; --line-2:#34443e;
-  --accent:#6cc9a8; --accent-soft:#163128; --accent-ink:#06231b; --accent-2:#8fbf94;
-  --rust:#e39361; --rust-soft:#35231a; --ochre:#d3ad6a;
-  --warn:#eba06a; --warn-soft:#35231a; --bad:#ff8b7c; --bad-soft:#3a1915; --good:#6cc9a8; --good-soft:#163128;
-  --glass:#8db3a9; --glass-fill:rgba(120,170,155,.12); --liquid:rgba(120,165,170,.34); --liq-y:rgba(220,190,90,.4); --melt:rgba(230,210,140,.6);
-  --ice:#2a3d3a; --ice-edge:#5f8a84; --bench:#26302d; --metal:#4f5c58; --metal-dark:#93a19c; --screen:#0b130f; --screen-ink:#77eca8;
+  --paper:#0d1424; --panel:#121b2e; --soft:#18233a; --soft-2:#152036; --scene:#161b26; --bp-hi:#1c3b72; --bp-mid:#18335f; --bp-lo:#11254c; --bp-grid:rgba(255,255,255,.05); --tile-line:#1c2740;
+  --ink:#e6ebf5; --muted:#a3aec4; --faint:#6f7a92; --line:#243049; --line-2:#33415e;
+  --accent:#8fb2f5; --accent-soft:#1a2a4a; --accent-ink:#0b1630; --accent-2:#a9c3f7;
+  --rust:#ff7ab8; --rust-soft:#3a1a2c; --ochre:#d3ad6a;
+  --warn:#f0a45a; --warn-soft:#38260f; --bad:#ff8a8a; --bad-soft:#3d1a1d; --good:#6fd3a0; --good-soft:#123227;
+  --band:#152b55; --band-ink:#ffffff; --band-soft:#9db7ea; --band-text:#c3d1ee; --band-pink:#ff9fcd;
+  --glass:#b9c0cc; --glass-fill:rgba(185,192,204,.1); --glass-sh:rgba(185,192,204,.24); --glass-sh2:rgba(185,192,204,.34); --glass-mid:rgba(255,255,255,.04); --glass-spec:rgba(255,255,255,.42); --rod:#8e96a3;
+  --pane:rgba(143,178,245,.09); --lit:#ffffff; --lit-a:0; --joint:#8a7a70; --joint-hi:#c9bcb2; --mantle-hi:#6f86aa; --mantle:#4a6088; --mantle-in:#35486b;
+  --liquid:rgba(110,180,215,.46); --liq-y:rgba(230,196,80,.6); --melt:rgba(230,210,140,.6);
+  --ice:rgba(255,255,255,.22); --ice-edge:#8ea6c6; --bench:#24282f; --bench-lo:#17191e; --metal:#5f6670; --metal-dark:#2c3037; --screen:#0a0d12; --screen-ink:#77eca8;
   --solid:#e9ece4; --solid-y:#e4dcae; --hot:#ff8650; --nox:#e39361;
-  --bench-top:#2a3531; --bench-edge:#3a4843; --metal-hi:#9fb0aa; --water-top:rgba(90,140,150,.35); --water-bot:rgba(70,115,125,.45);
-  --rubber:#8c3a2e; --rubber-hi:#c96a58; --hl:rgba(255,255,255,.16); --shadow:rgba(0,0,0,.4); --dev:#33403b; --devf:#2a3531; --knob:#8d9c97; --pad:#e39361; color-scheme:dark}
+  --bench-hi:#4a505b; --bench-top:#343941; --bench-edge:#6d7480; --metal-hi:#cfd4db; --water-top:rgba(100,160,200,.34); --water-bot:rgba(70,125,175,.46);
+  --rubber:#8c3a2e; --rubber-hi:#c96a58; --hl:rgba(255,255,255,.3); --shadow:rgba(0,0,0,.45); --cast:rgba(0,0,0,.3); --dev-hi:#555c68; --dev:#414752; --devf:#2f343c; --knob:#cfd4db; --pad:#e39361; color-scheme:dark}
 
 
 [hidden]{display:none!important}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 var(--f-body);min-height:100vh;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 var(--f-body);font-variant-numeric:tabular-nums;min-height:100vh;overflow-x:hidden;-webkit-font-smoothing:antialiased}

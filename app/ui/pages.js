@@ -13,15 +13,15 @@ import { isCode, formatCode } from '../code.js';
 
 const hazardTx = HAZARD;
 
-/** м-Нитробензойная кислота линией — знак главной страницы (нитрогруппа — акцентом). */
+/** м-Нитробензойная кислота линией — знак главной страницы (нитрогруппа — розовым, как фенолфталеин в щёлочи). */
 const MOLECULE = `<svg class="molecule" viewBox="0 0 170 180" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
 <path d="M60 52 L91 70 L91 106 L60 124 L29 106 L29 70 Z"/><path d="M36 76 L36 100 M66 113 L85 102 M66 63 L85 74"/>
 <path d="M91 70 L120 53 L120 22 M126 53 L126 22 M120 53 L148 70"/>
-<text x="123" y="14" text-anchor="middle" fill="currentColor" stroke="none" font-family="var(--f-mono)" font-size="15">O</text>
-<text x="151" y="76" fill="currentColor" stroke="none" font-family="var(--f-mono)" font-size="15">OH</text>
+<text x="123" y="14" text-anchor="middle" fill="currentColor" stroke="none" font-family="var(--f-body)" font-size="15">O</text>
+<text x="151" y="76" fill="currentColor" stroke="none" font-family="var(--f-body)" font-size="15">OH</text>
 <path d="M148 80 L166 80" stroke-width="1.6"/>
 <g class="no2"><path d="M60 124 L60 150 M60 150 L46 163 M60 150 L74 163"/>
-<text x="60" y="179" text-anchor="middle" fill="currentColor" stroke="none" font-family="var(--f-mono)" font-size="14">NO₂</text></g></svg>`;
+<text x="60" y="179" text-anchor="middle" fill="currentColor" stroke="none" font-family="var(--f-body)" font-size="14">NO₂</text></g></svg>`;
 
 /** Полоски прогресса: d — выполнено, n — идёт сейчас, '' — впереди. */
 export function segsEl(list, cls = 'segs') {
@@ -80,8 +80,8 @@ export async function homePage(root, env) {
       h('h1', null, t('discipline')),
       h('p', { class: 'lead' }, t('heroLead'))),
     h('div', { html: MOLECULE })));
-  root.append(h('section', { class: 'section' }, h('h2', null, t('howTitle')), h('ol', { class: 'how' },
-    ...[1, 2, 3, 4].map((i) => h('li', null, h('b', null, `${i} · ${t('how' + i)}`), h('span', null, t('how' + i + 'd')))))));
+  root.append(h('section', { class: 'section howsec' }, h('h2', null, t('howTitle')), h('ol', { class: 'how' },
+    ...[1, 2, 3, 4].map((i) => h('li', null, h('i', { class: 'n', 'aria-hidden': 'true' }, String(i)), h('b', null, t('how' + i)), h('span', null, t('how' + i + 'd')))))));
   const s = api.getStudent();
   root.append(h('section', { class: 'studentcard section', id: 'profile' },
     h('div', null,
@@ -90,7 +90,7 @@ export async function homePage(root, env) {
       !isCode(s.name) ? h('p', { class: 'note' }, t('profileNeeded')) : null),
     profileForm(api, () => env.rerender())));
   const list = h('ul', { class: 'labrows' });
-  root.append(h('section', { class: 'section' },
+  root.append(h('section', { class: 'section labsec' },
     h('div', { class: 'sechead' }, h('h2', null, t('labsTitle')),
       h('div', { class: 'legend', 'aria-hidden': 'true' },
         h('span', null, h('i', { class: 'd' }), t('legendDone')), h('span', null, h('i', { class: 'n' }), t('legendNow')), h('span', null, h('i'), t('legendAhead')))),
@@ -109,7 +109,7 @@ export async function homePage(root, env) {
     const st = await labStatus(entry, lab, quick || env);
     const stEl = h('span', { class: 'st ' + st.cls }, st.text);
     let segs = segsEl(segsFor(lab, st));
-    const row = h('a', { class: 'labrow' + (st.key === 'draft' ? ' draft' : ''), href: `#/lab/${entry.number}` },
+    const row = h('a', { class: 'labrow' + (st.key === 'draft' ? ' draft' : ''), href: `#/lab/${entry.number}`, style: entry.accent ? `--lab:${entry.accent.light};--lab-dark:${entry.accent.dark}` : null },
       h('span', { class: 'num' }, String(entry.number).replace('-', '–')),
       h('span', { class: 't' }, tr((lab && lab.title) || entry.title)),
       segs, stEl);
@@ -130,14 +130,14 @@ export async function homePage(root, env) {
 export async function labPage(root, env, entry, lab) {
   const { api } = env;
   const st = await labStatus(entry, lab, env);
-  root.append(h('a', { class: 'backlink', href: '#/' }, '← ' + t('home')));
+  root.append(h('a', { class: 'backlink', href: '#/' }, t('home')));
   root.append(h('section', { class: 'section' },
     h('div', { class: 'eyebrow' }, labName({ id: entry.id, display: entry.display })),
     h('h1', null, tr(lab.title)),
     h('span', { class: 'badge ' + st.cls }, st.text)));
   if (st.key === 'draft') { root.append(h('p', { class: 'banner info' }, t('draftText'))); return; }
   if (st.key === 'closed') { root.append(h('p', { class: 'banner warn' }, t('labClosedText'))); return; }
-  if (st.key === 'briefing') { root.append(h('p', { class: 'banner warn' }, t('briefingText')), h('a', { class: 'b pri', href: '#/lab/00' }, t('intro') + ' →')); return; }
+  if (st.key === 'briefing') { root.append(h('p', { class: 'banner warn' }, t('briefingText')), h('a', { class: 'b pri', href: '#/lab/00' }, t('intro'))); return; }
   if (st.waived) root.append(h('p', { class: 'banner info' }, t('briefingDraftNote')));
   if (env.hintsOff(lab)) root.append(h('p', { class: 'banner warn' }, env.mode === 'exam' ? t('examMode') : t('hintsOff')));
   root.append(h('section', { class: 'card soft section prose' },
@@ -172,7 +172,7 @@ export async function labPage(root, env, entry, lab) {
   lab.experiments.forEach((e, i) => {
     const run = progress.runs[e.id];
     const prevDone = i === 0 || (progress.runs[lab.experiments[i - 1].id] && progress.runs[lab.experiments[i - 1].id].status === 'done') || lab.experiments[i - 1].optional;
-    const card = h('div', { class: 'card' }, h('div', { class: 'eyebrow' }, expName(lab, e.id) + (e.optional ? ' · ' + t('optional') : '')), h('h3', { style: 'margin-top:6px' }, tr(e.title)),
+    const card = h('div', { class: 'card' }, h('div', { class: 'eyebrow' }, h('span', null, expName(lab, e.id)), e.optional ? h('span', null, t('optional')) : null), h('h3', { style: 'margin-top:6px' }, tr(e.title)),
       run ? segsEl(stepSegs(e, run), 'segs fill') : null,
       e.principle ? h('p', { class: 'muted', style: 'font-size:15px' }, tr(e.principle)) : null);
     const row = h('div', { class: 'row' });
@@ -200,8 +200,8 @@ export async function labPage(root, env, entry, lab) {
   const g = gradeOf(lab, progress);
   root.append(h('section', { class: 'section card' }, h('h2', null, t('report')),
     progress.report && progress.report.sentAt ? h('p', null, h('span', { class: 'badge ok' }, t('stDone', { g: progress.report.grade }))) : h('p', { class: 'muted' }, t('reportLocked')),
-    h('div', { class: 'row' }, approved ? h('a', { class: 'b pri', href: `#/lab/${entry.number}/report` }, t('report') + ' →') : null,
-      Object.keys(progress.runs).length ? h('span', { class: 'muted' }, t('penalty') + ': ' + pts(g.points) + (isComplete(lab, progress) ? ' · ' + t('grade') + ' ' + g.grade : '')) : null)));
+    h('div', { class: 'row' }, approved ? h('a', { class: 'b pri', href: `#/lab/${entry.number}/report` }, t('report')) : null,
+      Object.keys(progress.runs).length ? h('span', { class: 'muted' }, t('penalty') + ': ' + pts(g.points) + (isComplete(lab, progress) ? ', ' + t('grade').toLowerCase() + ' ' + g.grade : '')) : null)));
 
   /* реактивы, оборудование, ТБ */
   if (lab.reagents) {

@@ -18,16 +18,16 @@ export async function reportPage(root, env, entry, lab) {
   const author = tr(CONFIG.AUTHOR);
   const R = progress.results || {};
 
-  root.append(h('a', { class: 'backlink noprint', href: `#/lab/${entry.number}` }, '← ' + t('toLab')));
+  root.append(h('a', { class: 'backlink noprint', href: `#/lab/${entry.number}` }, t('toLab')));
   // В протоколе — код студента и группа (ФИО на сайте не хранится); код меняется на главной.
   const code = isCode(student.name) ? formatCode(student.name) : '—';
   const doc = h('article', { class: 'card doc' });
-  doc.append(h('div', { class: 'eyebrow' }, t('reportTitle') + ' · ' + t('discipline')),
+  doc.append(h('div', { class: 'eyebrow' }, h('span', null, t('reportTitle')), h('span', null, t('discipline'))),
     h('div', { class: 'dochead', style: 'margin:10px 0' },
       h('div', { class: 'field' }, h('span', null, t('studentCode')), h('div', { class: 'mono' }, code, ' ', h('a', { class: 'noprint', href: '#/', style: 'font-family:var(--f-body);font-size:13px' }, t('codeChange')))),
       h('div', { class: 'field' }, h('span', null, t('group')), h('div', null, student.group || '—')),
-      h('div', { class: 'field' }, h('span', null, t('date')), h('div', { class: 'mono' }, `${t('day')} ${d.days[0] === d.days[1] ? d.days[0] : d.days[0] + '–' + d.days[1]} (${t('labTime')}) · ${new Date().toLocaleDateString(getLang() === 'en' ? 'en-GB' : getLang() === 'kk' ? 'kk-KZ' : 'ru-RU')}`))),
-    h('div', { class: 'printonly' }, `${t('studentCode')}: ${code} · ${t('group')}: ${student.group || '—'}`));
+      h('div', { class: 'field' }, h('span', null, t('date')), h('div', { class: 'mono' }, `${t('day')} ${d.days[0] === d.days[1] ? d.days[0] : d.days[0] + '–' + d.days[1]} (${t('labTime')}), ${new Date().toLocaleDateString(getLang() === 'en' ? 'en-GB' : getLang() === 'kk' ? 'kk-KZ' : 'ru-RU')}`))),
+    h('div', { class: 'printonly' }, `${t('studentCode')}: ${code}, ${t('group')}: ${student.group || '—'}`));
   if (!d.complete) doc.append(h('p', { class: 'banner warn' }, t('reportLocked')));
   doc.append(h('div', { html: reportBodyHTML(d) }));
 

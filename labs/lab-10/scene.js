@@ -43,7 +43,7 @@ export function bathScene(o) {
   s += tube({ id: 'bt', cx, top, len: TUBE_LEN, r: 10, frac: Math.min(1, (t.v || 0) / cap), color: t.color, ppt: t.ppt, pptColor: t.pptColor, gas: t.gas });
   if (!inBath) s += tubeRack(36, 104);
   s += thermometer({ x: 280, top: 22, hh: 160, T: o.Tb ?? 20, min: 0, max: 100, step: 10, major: 20, mark: o.mark });
-  s += text(12, 24, L(`баня ${num(o.Tb ?? 20, 0)} °C · пробирка ${num(o.T ?? 20, 0)} °C`, `монша ${num(o.Tb ?? 20, 0)} °C · пробирка ${num(o.T ?? 20, 0)} °C`, `bath ${num(o.Tb ?? 20, 0)} °C · tube ${num(o.T ?? 20, 0)} °C`), 'lbl mono', 'start');
+  s += text(12, 24, L(`баня ${num(o.Tb ?? 20, 0)} °C, пробирка ${num(o.T ?? 20, 0)} °C`, `монша ${num(o.Tb ?? 20, 0)} °C, пробирка ${num(o.T ?? 20, 0)} °C`, `bath ${num(o.Tb ?? 20, 0)} °C, tube ${num(o.T ?? 20, 0)} °C`), 'lbl mono', 'start');
   if (!inBath) s += callout(44, 152, 14, 132, L('штатив', 'штатив', 'rack'));
   return scene(s);
 }

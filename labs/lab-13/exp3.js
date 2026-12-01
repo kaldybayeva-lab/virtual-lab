@@ -390,7 +390,7 @@ const s13 = {
     '<ol><li>Аздаған өнімді 1-пробиркаға, сонша малеин қышқылын 2-пробиркаға салыңыз.</li><li>Әрқайсысына 1 мл суық су құйып, шайқап, салыстырыңыз (2-тәжірибедегідей).</li></ol>',
     '<ol><li>Put a little of the product into tube 1 and the same amount of maleic acid into tube 2.</li><li>Add 1 mL of cold water to each, shake and compare (as in experiment 2).</li></ol>'),
   need: L('Сравните растворимость продукта и малеиновой кислоты', 'Өнім мен малеин қышқылының ерігіштігін салыстырыңыз', 'Compare the solubility of the product and maleic acid'),
-  tubes: [{ id: 'p', label: L('1 · продукт', '1 · өнім', '1 · product') }, { id: 'm', label: L('2 · малеин.', '2 · малеин', '2 · maleic') }],
+  tubes: [{ id: 'p', label: L('1. продукт', '1. өнім', '1. product') }, { id: 'm', label: L('2. малеин.', '2. малеин', '2. maleic') }],
   capacity: 4,
   reagents: [
     { id: 'solid', target: 'all', label: L('Внести по ~0,1 г веществ', 'Заттардан ~0,1 г-нан салу', 'Put ~0.1 g of each in'), advance: 30, disabled: (t) => t.in, apply(t) { t.in = true; t.solid = 0.55; } },

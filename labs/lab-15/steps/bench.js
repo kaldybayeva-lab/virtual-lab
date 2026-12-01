@@ -58,7 +58,7 @@ export function benchScene(S, key, opts = {}) {
     s += `<rect class="met" x="196" y="214" width="146" height="18" rx="3"/><circle cx="330" cy="223" r="3.5" fill="var(--hot)" opacity="${inB.length || bathKind ? 1 : 0.2}"/>`;
     s += `<rect class="gl" x="198" y="122" width="142" height="92" rx="6"/><rect class="liq" x="200" y="132" width="138" height="80" rx="5" opacity=".55"/>`;
     const bn = BATH_NAME[bathKind] || BATH_NAME.boil;
-    s += text(269, 56, { ru: `${bn.ru} · ${n(T, 0)} °C`, kk: `${bn.kk} · ${n(T, 0)} °C`, en: `${bn.en} · ${n(T, 0)} °C` }, 'lbl');
+    s += text(269, 56, { ru: `${bn.ru}, ${n(T, 0)} °C`, kk: `${bn.kk}, ${n(T, 0)} °C`, en: `${bn.en}, ${n(T, 0)} °C` }, 'lbl');
     if (bathKind === 'boil') s += bubbles(206, 206, 126, 7, true) + steam(269, 120, true);
   }
   let iRack = 0, iBath = 0;

@@ -207,7 +207,7 @@ export function remarksHTML(d) {
   let h = `<section><h3>${esc(t('remarks'))}</h3>`;
   if (!d.remarks.length && !d.grade.extra.length) h += `<p>${esc(t(d.complete ? 'noRemarks' : 'noRemarksYet'))}</p>`;
   else {
-    h += '<ul>' + d.remarks.map((r) => `<li><span class="sev ${r.severity}">${esc(t(SEV[r.severity]))}</span>${esc(tr(r.text))} <span class="muted">· ${esc(tr(r.step))}, ${esc(clockText(r.t, true))}</span> <span class="mono">(−${pts(r.points)})</span></li>`).join('');
+    h += '<ul>' + d.remarks.map((r) => `<li><span class="sev ${r.severity}">${esc(t(SEV[r.severity]))}</span>${esc(tr(r.text))} <span class="muted">(${esc(tr(r.step))}, ${esc(clockText(r.t, true))})</span> <span class="mono">(−${pts(r.points)})</span></li>`).join('');
     h += d.grade.extra.map((r) => `<li><span class="sev major">${esc(t('resultPenalty'))}</span>${esc(tr(r.text))} <span class="mono">(−${pts(r.points)})</span></li>`).join('') + '</ul>';
   }
   if (crit.length) h += `<p><b>${esc(t('emergencies'))}:</b> ${crit.map((r) => esc(tr(r.text))).join('; ')}.</p>`;
@@ -215,11 +215,11 @@ export function remarksHTML(d) {
   h += `<p><b>${esc(t('hintsUsed'))}:</b> ${esc(t('hintsN', { n: d.hints.length, a: h2, b: h3 }))}</p></section>`;
   // Оценка — только когда выполнены все обязательные опыты; до этого — сколько штрафных баллов набрано.
   h += d.complete
-    ? `<div class="grade"><b>${d.grade.grade}</b><div><div class="eyebrow">${esc(t('gradeFor'))}</div><div>${esc(gradeWord(d.grade.grade))} · ${esc(t('penalty'))}: ${pts(d.grade.points)}</div></div></div>`
-    : `<div class="grade pending"><b>—</b><div><div class="eyebrow">${esc(t('gradeFor'))}</div><div>${esc(t('gradeNotYet'))} · ${esc(t('penalty'))}: ${pts(d.grade.points)}</div></div></div>`;
+    ? `<div class="grade"><b>${d.grade.grade}</b><div><div class="eyebrow">${esc(t('gradeFor'))}</div><div>${esc(gradeWord(d.grade.grade))}</div><div class="muted">${esc(t('penalty'))}: ${pts(d.grade.points)}</div></div></div>`
+    : `<div class="grade pending"><b>—</b><div><div class="eyebrow">${esc(t('gradeFor'))}</div><div>${esc(t('gradeNotYet'))}</div><div class="muted">${esc(t('penalty'))}: ${pts(d.grade.points)}</div></div></div>`;
   return h;
 }
 
 export function journalHTML(d) {
-  return `<details class="card journal" style="margin-top:14px"><summary>${esc(t('journalFull'))} <span class="jcount">· ${d.journal.length}</span></summary><ol class="log" style="max-height:none">${d.journal.map((j) => `<li class="lg ${j.kind}"><time>${esc(clockText(j.t, true))}</time><span>${j.kind === 'obs' ? `<span class="k">${esc(t('obs'))}</span>` : ''}${tr(j.text)}</span></li>`).join('')}</ol></details>`;
+  return `<details class="card journal" style="margin-top:14px"><summary>${esc(t('journalFull'))} <span class="jcount">${d.journal.length}</span></summary><ol class="log" style="max-height:none">${d.journal.map((j) => `<li class="lg ${j.kind}"><time>${esc(clockText(j.t, true))}</time><span>${j.kind === 'obs' ? `<span class="k">${esc(t('obs'))}</span>` : ''}${tr(j.text)}</span></li>`).join('')}</ol></details>`;
 }

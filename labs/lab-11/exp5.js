@@ -22,7 +22,7 @@ const s0 = {
     '<ol><li>Тартпа шкафта <b>1 мл</b> ақуыз ерітіндісіне 30 % NaOH-тың <b>тең көлемін</b> және қорғасын(II) ацетаты ерітіндісінің <b>3–4 тамшысын</b> қосыңыз.</li><li>Желатин ерітіндісі бар пробирканы да солай дайындаңыз.</li></ol><p class="note">Қорғасын ацетаты улы: ең аз мөлшерде алыңыз, қолғаппен жұмыс істеңіз.</p>',
     '<ol><li>In the fume hood, to <b>1 mL</b> of egg white solution add an <b>equal volume</b> of 30 % NaOH and <b>3–4 drops</b> of lead(II) acetate solution.</li><li>Prepare a tube with gelatin solution in the same way.</li></ol><p class="note">Lead acetate is toxic: use the smallest amounts and wear gloves.</p>'),
   need: L('Приготовьте две пробирки', 'Екі пробирка дайындаңыз', 'Prepare two tubes'),
-  tubes: [{ id: 'e', label: L('1 · белок', '1 · ақуыз', '1 · egg white'), init: { sub: 'egg' } }, { id: 'gl', label: L('2 · желатин', '2 · желатин', '2 · gelatin'), init: { sub: 'gel' } }],
+  tubes: [{ id: 'e', label: L('1. белок', '1. ақуыз', '1. egg white'), init: { sub: 'egg' } }, { id: 'gl', label: L('2. желатин', '2. желатин', '2. gelatin'), init: { sub: 'gel' } }],
   reset: true,
   sceneBack: benchBack(['e', 'gl']),
   reagents: [
@@ -158,7 +158,7 @@ const s2 = {
   need: L('Запишите наблюдение', 'Бақылауды жазыңыз', 'Record the observation'),
   scene: (S) => {
     const pick = (k) => { const a = fohl(S.f5[k], S.f5.boil); return { v: 2.2, color: a.color, ppt: a.ppt, pptColor: a.pptColor }; };
-    return benchScene2([['e', L('1 · белок', '1 · ақуыз', '1 · egg white'), pick('e')], ['gl', L('2 · желатин', '2 · желатин', '2 · gelatin'), pick('gl')]]);
+    return benchScene2([['e', L('1. белок', '1. ақуыз', '1. egg white'), pick('e')], ['gl', L('2. желатин', '2. желатин', '2. gelatin'), pick('gl')]]);
   },
   question: L('Что вы наблюдаете?', 'Не байқайсыз?', 'What do you observe?'),
   options: [

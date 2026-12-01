@@ -220,7 +220,7 @@ const s7 = {
   setup(S, lc) { lc.pend = 0; lc.extra = 0; if (S.bath.in) S.T = Math.min(S.T, 4); },
   add: {
     label: L('Капля NaNO₂', 'NaNO₂ тамшысы', 'Drop of NaNO₂'), total: DROPS, big: true,
-    group: L('Капельная пипетка · интервал между каплями', 'Тамшуыр · тамшылар арасындағы аралық', 'Dropping pipette · interval between drops'),
+    group: L('Капельная пипетка: интервал между каплями', 'Тамшуыр: тамшылар арасындағы аралық', 'Dropping pipette: interval between drops'),
     rhythms: [[0, L('вручную', 'қолмен', 'by hand')], [15, L('15 с', '15 с', '15 s')], [10, L('10 с', '10 с', '10 s')], [5, L('5 с', '5 с', '5 s')]],
     onAdd(S, lc, ctx) {
       const Z = S.zt;

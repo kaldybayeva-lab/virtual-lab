@@ -528,7 +528,7 @@ const s16 = {
   setup(S, lc) { S.alk = S.alk || { V: 0, pH: 1 }; alkUpdate(S); lc.paper = null; },
   add: {
     label: L('NaOH +1 мл', 'NaOH +1 мл', 'NaOH +1 mL'), total: 40, big: true,
-    group: L('10 % NaOH из цилиндра · порциями по 1 мл', 'Цилиндрден 10 % NaOH · 1 мл-ден', '10 % NaOH from a cylinder · 1 mL portions'),
+    group: L('10 % NaOH из цилиндра, порциями по 1 мл', 'Цилиндрден 10 % NaOH, 1 мл-ден', '10 % NaOH from a cylinder, 1 mL portions'),
     rhythms: [[0, L('вручную', 'қолмен', 'by hand')], [30, L('30 с', '30 с', '30 s')], [10, L('10 с', '10 с', '10 s')]],
     onAdd(S, lc, ctx) {
       S.alk.V += 1; lc.fresh = false;

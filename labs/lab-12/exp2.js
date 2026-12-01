@@ -167,7 +167,7 @@ const s6 = {
   setup(S, lc) { S.T = Math.max(50, Math.min(S.T ?? 60, 64)); S.Tb = S.Tb ?? 60; lc.pend = 0; lc.c.warm = false; },
   add: {
     label: L('Порция амина ≈ 0,3 мл', 'Амин порциясы ≈ 0,3 мл', 'Portion of amine ≈ 0.3 mL'), total: PORTIONS, big: true,
-    group: L('Пипетка · интервал между порциями', 'Пипетка · порциялар арасындағы аралық', 'Pipette · interval between portions'),
+    group: L('Пипетка: интервал между порциями', 'Пипетка: порциялар арасындағы аралық', 'Pipette: interval between portions'),
     rhythms: [[0, L('вручную', 'қолмен', 'by hand')], [40, L('40 с', '40 с', '40 s')], [20, L('20 с', '20 с', '20 s')], [5, L('5 с', '5 с', '5 s')]],
     onAdd(S, lc, ctx) {
       lc.pend += 1.05 * (S.vAmine || 3.3) / 3.3; lc.dropKey = (lc.dropKey || 0) + 1;
