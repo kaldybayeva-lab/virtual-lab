@@ -4,6 +4,7 @@ import { CONFIG } from '../config.js';
 import { formatCode, luhnDigit } from '../app/code.js';
 import { esc } from '../app/dom.js';
 import { S, WEEKS, ROLES } from './texts.js';
+import { createParticles } from './particles.js';
 import { OBJECTS, DIM, COMP, ORIGIN, DRUGS, PARTS, drugById, objectOk, objectFilled, massOk, moleculesOk, ownerOf } from './data/week1.js';
 
 const WEEK = 'w1';
@@ -14,6 +15,17 @@ const ls = {
 };
 
 let lang = ls.get('vlab_lang', 'kk') === 'ru' ? 'ru' : 'kk';
+const reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+const particles = createParticles(document.getElementById('pt'));
+const THEMES = ['auto', 'light', 'dark'];
+function applyTheme() {
+  const th = ls.get('vlab_theme', 'auto');
+  if (th === 'light' || th === 'dark') document.documentElement.setAttribute('data-theme', th); else document.documentElement.removeAttribute('data-theme');
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#040A18');
+  particles.theme();
+}
+if (window.matchMedia) { try { window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme); } catch (e) { /* старый браузер */ } }
 let st = null;                 // состояние с сервера: команда, препарат, ответы команды
 let busy = false;
 let loadErr = null;
@@ -109,6 +121,11 @@ function route() {
   return { name: 'home' };
 }
 
+const THEME_ICON = {
+  auto: '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="9" cy="9" r="6.5"/><path d="M9 2.5v13a6.5 6.5 0 0 0 0-13z" fill="currentColor"/></svg>',
+  light: '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="9" r="3.2"/><path d="M9 1.8v1.8M9 14.4v1.8M1.8 9h1.8M14.4 9h1.8M3.9 3.9l1.3 1.3M12.8 12.8l1.3 1.3M3.9 14.1l1.3-1.3M12.8 5.2l1.3-1.3"/></svg>',
+  dark: '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M15 10.6A6.5 6.5 0 0 1 7.4 3a6.5 6.5 0 1 0 7.6 7.6z"/></svg>',
+};
 const ICON = { arrow: '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 2.5L9.5 7 5 11.5"/></svg>', back: '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 2.5L4.5 7 9 11.5"/></svg>' };
 
 function topbar() {
@@ -117,6 +134,7 @@ function topbar() {
   const back = r.name === 'home' ? `<a class="back" href="../index.html#rooms">${ICON.back} ${esc(t('rooms'))}</a>` : `<a class="back" href="#/">${ICON.back} ${esc(t('roomShort'))}</a>`;
   return `<header class="top">${back}<span class="brand grow">${esc(t('roomShort'))}</span>
     <span class="savest" role="status" aria-live="polite"></span>
+    ${(() => { const th = ls.get('vlab_theme', 'auto'); const label = t('theme') + ': ' + t('theme_' + (THEMES.includes(th) ? th : 'auto')); return `<button type="button" class="themebtn" data-act="theme" title="${esc(label)}" aria-label="${esc(label)}">${THEME_ICON[THEMES.includes(th) ? th : 'auto']}</button>`; })()}
     <span class="lang" role="group" aria-label="Тіл · Язык"><button type="button" data-act="lang" data-v="kk" aria-pressed="${lang === 'kk'}">ҚАЗ</button>|<button type="button" data-act="lang" data-v="ru" aria-pressed="${lang === 'ru'}">РУС</button></span>
     ${me && r.name !== 'teacher' ? `<span class="chip"><b>${esc(formatCode(me.code))}</b><span class="dim">${esc(me.group)}</span></span><button type="button" class="linkbtn" data-act="logout">${esc(t('logout'))}</button>` : ''}
   </header>`;
@@ -158,12 +176,54 @@ function render() {
   else body = pageHome();
   app.innerHTML = topbar() + `<main id="main">${body}</main>` + footer();
   update();
-  if (r.name === 'lesson') window.scrollTo(0, 0);
+  const key = viewKey();
+  particles.shape(key === 'login' || key === 'team' ? 'cloud' : key === 'teacher' ? 'wave' : key === 'l1' ? 'lattice' : key === 'l2' ? 'molecule' : key === 'l3' ? 'rocket' : 'liposome');
+  if (key !== shownKey) { reveal(shownKey, key); shownKey = key; if (r.name === 'lesson') window.scrollTo(0, 0); }
+}
+/** Какая страница сейчас показана (для переходов): login, team, home, l1…l3, teacher. */
+function viewKey() {
+  const r = route();
+  if (r.name === 'teacher') return 'teacher';
+  if (!api.me()) return 'login';
+  if (!st) return 'wait';
+  if (!st.team) return 'team';
+  return r.name === 'lesson' ? 'l' + r.n : 'home';
+}
+let shownKey = '';
+const lessonNo = (k) => (/^l\d$/.test(k) ? +k[1] : 0);
+/** Блоки новой страницы появляются по очереди, остальные — когда до них докрутят. Между занятиями — сдвиг вбок. */
+function reveal(from, to) {
+  const main = document.getElementById('main');
+  if (!main || reduceMotion || !('IntersectionObserver' in window)) return;
+  const a = lessonNo(from), b = lessonNo(to);
+  main.style.setProperty('--dx', a && b ? (b > a ? '44px' : '-44px') : '0px');
+  main.style.setProperty('--dy', a && b ? '0px' : '26px');
+  const kids = [...main.children];
+  kids.forEach((el, i) => { el.classList.add('rv'); el.style.transitionDelay = Math.min(i, 6) * 70 + 'ms'; });
+  let ioFired = false; // если наблюдатель в этом браузере не сработал вовсе — показать всё сразу
+  setTimeout(() => { if (!ioFired) kids.forEach((el) => el.classList.add('in')); }, 1500);
+  const io = new IntersectionObserver((es) => es.forEach((e) => {
+    ioFired = true;
+    if (!e.isIntersecting) return;
+    e.target.classList.add('in'); io.unobserve(e.target);
+    setTimeout(() => { e.target.style.transitionDelay = ''; }, 900);
+  }), { rootMargin: '0px 0px -6% 0px' });
+  requestAnimationFrame(() => kids.forEach((el) => io.observe(el)));
+}
+/** Переход по ссылке: старая страница уходит (между занятиями — в сторону), затем рисуется новая. */
+function navRender() {
+  const main = document.getElementById('main');
+  const to = viewKey();
+  if (!main || reduceMotion || to === shownKey) { render(); return; }
+  const a = lessonNo(shownKey), b = lessonNo(to);
+  main.style.setProperty('--lx', a && b ? (b > a ? '-44px' : '44px') : '0px');
+  main.classList.add('leave');
+  setTimeout(render, 210);
 }
 
 /* ---------- вход ---------- */
 function pageLogin() {
-  return `<div class="eyebrow" style="margin-top:28px">${esc(t('practice'))}</div><h1>${esc(t('roomTitle'))}</h1><p class="lead">${esc(t('roomLead'))}</p>
+  return `<div class="phead"><div class="eyebrow">${esc(t('practice'))}</div><h1>${esc(t('roomTitle'))}</h1><p class="lead">${esc(t('roomLead'))}</p></div>
   <form class="panel hi" data-form="login" style="max-width:520px"><h2>${esc(t('loginTitle'))}</h2><p class="mut">${esc(t('loginText'))}</p>
     <label class="f" for="code">${esc(t('codeLabel'))}</label>
     <input class="code-in" id="code" type="text" inputmode="numeric" autocomplete="off" placeholder="0000-0000" maxlength="11" required>
@@ -180,7 +240,7 @@ function pageTeam() {
   const sizes = {}; (st.teams || []).forEach((x) => { sizes[x.team] = x.size; });
   let btns = '';
   for (let n = 1; n <= 8; n++) btns += `<button type="button" data-act="join" data-v="${n}"${(sizes[n] || 0) >= 6 ? ' disabled' : ''}><b>${n}</b><span>${sizes[n] ? esc(t('people', { n: sizes[n] })) : '—'}</span></button>`;
-  return `<div class="eyebrow" style="margin-top:28px">${esc(t('practice'))}</div><h1>${esc(t('chooseTeam'))}</h1><p class="lead">${esc(t('chooseTeamText'))}</p>
+  return `<div class="phead"><div class="eyebrow">${esc(t('practice'))}</div><h1>${esc(t('chooseTeam'))}</h1><p class="lead">${esc(t('chooseTeamText'))}</p></div>
   <div class="panel hi"><div class="teams">${btns}</div></div>`;
 }
 
@@ -196,7 +256,7 @@ function pageHome() {
   const step = submitted('l3') ? 1 : 0;
   const lessons = [1, 2, 3].map((n) => { const [c, s] = lessonStatus(n); return `<a class="lesson" href="#/${WEEK}/${n}"><span class="k">${esc(t('lessonN', { n }))} · 50 ${esc(t('min'))}</span><span class="t">${esc(t('l' + n + 'Title'))}</span><span class="tag ${c}">${esc(s)}</span></a>`; }).join('');
   const weeks = WEEKS.map((w, i) => `<li class="week${i === 0 ? ' open' : ''}"><span class="n">${i + 1}</span><span class="grow"><span class="t">${esc(tr(w))}</span><br><span class="s">${i === 0 ? esc(t('weekOpen')) : esc(t('soon'))}</span></span></li>`).join('');
-  return `<div class="eyebrow" style="margin-top:22px">${esc(t('practice'))}</div><h1>${esc(t('roomTitle'))}</h1>
+  return `<div class="phead"><div class="eyebrow">${esc(t('practice'))}</div><h1>${esc(t('roomTitle'))}</h1></div>
   <section class="panel hi"><div class="hero">
     <div><div class="eyebrow">${esc(t('myTeam'))}</div><div class="big">${esc(t('teamN', { n: st.team }))}</div></div>
     <div class="kv"><span>${esc(t('drug'))}</span><b>${d ? esc(tr(d.name)) : esc(t('drugNone'))}</b></div>
@@ -213,7 +273,7 @@ function crumbs(n) {
   return `<nav class="crumbs" aria-label="${esc(t('weekN', { n: 1 }))}">${[1, 2, 3].map((k) => `<a href="#/${WEEK}/${k}"${k === n ? ' aria-current="page"' : ''}>${esc(t('lessonN', { n: k }))}</a>`).join('')}</nav>`;
 }
 function pageLesson(n) {
-  const head = `<div class="eyebrow" style="margin-top:22px">${esc(t('weekN', { n: 1 }))} · ${esc(t('lessonN', { n }))} · 50 ${esc(t('min'))}</div><h1>${esc(t('l' + n + 'Title'))}</h1>${crumbs(n)}`;
+  const head = `<div class="phead"><div class="eyebrow">${esc(t('weekN', { n: 1 }))} · ${esc(t('lessonN', { n }))} · 50 ${esc(t('min'))}</div><h1>${esc(t('l' + n + 'Title'))}</h1>${crumbs(n)}</div>`;
   if (n === 1) return head + lesson1();
   if (n === 2) return head + `<div data-dyn="l2"></div>`;
   return head + lesson3();
@@ -322,7 +382,7 @@ DYN.l3 = () => {
   const others = Object.keys(items()).filter((id) => /^l9\.hw\d$/.test(id) && id !== hwId).map((id) => `<p class="small"><span class="tag">${esc(t('memberN', { n: id.slice(5) }))}</span> <span class="ans">${esc(items()[id].v)}</span></p>`).join('');
   return `<section class="panel hi"><div class="eyebrow">${esc(t('passport'))} · 1 / 10</div><h2 style="margin-top:6px">${esc(t('stepTitle'))} — ${esc(tr(d.name))}</h2>
     ${submitted('l3') ? `<div class="note good">${esc(t('passportDone'))}</div>` : ''}
-    <div class="part"><div class="hd"><h3>${esc(t('findTitle'))}</h3><span class="tag ${mOk ? 'done' : ''}">${mOk ? '✓' : '…'}</span></div><p class="mut">M = <b style="color:#fff">${m != null && m !== '' ? esc(m) : '—'}</b> ${esc(t('gmol'))} <span class="small">(${esc(t('fromL2'))})</span></p></div>
+    <div class="part"><div class="hd"><h3>${esc(t('findTitle'))}</h3><span class="tag ${mOk ? 'done' : ''}">${mOk ? '✓' : '…'}</span></div><p class="mut">M = <b class="strongc">${m != null && m !== '' ? esc(m) : '—'}</b> ${esc(t('gmol'))} <span class="small">(${esc(t('fromL2'))})</span></p></div>
     ${partBox('l3.n', 'l3', t('pcTitle'), esc(t('pcText')), (edit) => `<div class="sci"><span>N =</span><input type="text" inputmode="decimal" data-id="l3.n" data-f="a" value="${esc(nv.a == null ? '' : nv.a)}" aria-label="a"${edit ? '' : ' disabled'}><span>× 10</span><input class="exp" type="text" inputmode="numeric" data-id="l3.n" data-f="e" value="${esc(nv.e == null ? '' : nv.e)}" aria-label="n"${edit ? '' : ' disabled'}>${edit ? `<button class="btn sm" type="button" data-act="checkNum" data-v="l3.n">${esc(t('check'))}</button>` : ''}</div>${nOk === null || ('l3.n' in pending) ? '' : `<div class="fb ${nOk ? 'okc' : 'noc'}" role="status">${nOk ? '✓ ' + esc(t('right')) : '✗ ' + esc(t('pcNo'))}</div>`}`, partOwner('l3.n'))}
     ${partBox('l3.pain', 'l3', t('ppTitle'), esc(t('ppText')), (edit) => textArea('l3.pain', edit, false), partOwner('l3.pain'))}
     ${partBox('l3.sum', 'l3', t('psTitle'), esc(t('psText')), (edit) => textArea('l3.sum', edit, false), 0)}
@@ -334,7 +394,7 @@ DYN.l3 = () => {
 /* ---------- преподаватель ---------- */
 let tErr = '';
 function pageTeacher() {
-  const head = `<div class="eyebrow" style="margin-top:22px">${esc(t('roomShort'))}</div><h1>${esc(t('tTitle'))}</h1>`;
+  const head = `<div class="phead"><div class="eyebrow">${esc(t('roomShort'))}</div><h1>${esc(t('tTitle'))}</h1></div>`;
   if (api.trial) return head + `<div class="panel"><div class="note">${esc(t('tTrial'))}</div></div>`;
   if (!api.teacherToken()) return head + `<form class="panel hi" data-form="tlogin" style="max-width:460px"><p class="mut">${esc(t('tNote'))}</p><label class="f" for="tl">${esc(t('tLogin'))}</label><input id="tl" type="text" autocomplete="username" required><label class="f" for="tp">${esc(t('tPass'))}</label><input id="tp" type="password" autocomplete="current-password" required>${tErr ? `<div class="note err" role="alert">${esc(tErr)}</div>` : ''}<p style="margin-top:16px"><button class="btn pri" type="submit">${esc(t('loginBtn'))}</button></p></form>`;
   return head + `<p class="row"><button class="btn sm" type="button" data-act="tRefresh">${esc(t('refresh'))}</button><button class="linkbtn" type="button" data-act="tLogout">${esc(t('logout'))}</button><span class="small mut grow">${esc(t('tHint'))}</span></p><div data-dyn="teacher"></div>`;
@@ -375,6 +435,7 @@ async function tDo(action, data) { try { await api.teacher(action, data); await 
 /* ---------- события ---------- */
 async function act(a, v, el) {
   if (a === 'lang') { lang = v; ls.set('vlab_lang', lang); render(); return; }
+  if (a === 'theme') { const th = ls.get('vlab_theme', 'auto'); ls.set('vlab_theme', THEMES[(THEMES.indexOf(th) + 1) % 3] || 'auto'); applyTheme(); render(); return; }
   if (a === 'logout') { await flush(); api.logout(); st = null; location.hash = '#/'; render(); return; }
   if (a === 'reload') { await load(); render(); return; }
   if (a === 'demo') { const d = '7' + String(Math.floor(Math.random() * 1e6)).padStart(6, '0'); await doLogin(d + luhnDigit(d)); return; }
@@ -432,7 +493,7 @@ app.addEventListener('change', (e) => {
 app.addEventListener('focusout', () => { setTimeout(() => { if (stale) { stale = false; update(); } }, 60); });
 app.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.dataset.quiz) { e.preventDefault(); act('quiz'); } });
 
-window.addEventListener('hashchange', () => { render(); if (route().name === 'teacher') tLoad(); else poll(); }); // при переходе — свежий состав команды и ответы
+window.addEventListener('hashchange', () => { navRender(); if (route().name === 'teacher') tLoad(); else poll(); }); // при переходе — свежий состав команды и ответы
 window.addEventListener('beforeunload', () => { if (Object.keys(pending).length) flush(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
 async function poll() {
@@ -444,6 +505,7 @@ async function poll() {
 setInterval(poll, 25000);
 
 (async function boot() {
+  applyTheme();
   await load();
   render();
   if (route().name === 'teacher') tLoad();

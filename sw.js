@@ -17,6 +17,7 @@ const CORE = [
   "nano/nano.js",
   "nano/api.js",
   "nano/texts.js",
+  "nano/particles.js",
   "nano/data/week1.js",
   "nano/media/hair-kk.webp",
   "nano/media/hair-ru.webp",
