@@ -254,29 +254,39 @@ function lessonStatus(n) {
 function pageHome() {
   const d = drugById(st.drug);
   const step = submitted('l3') ? 1 : 0;
-  const lessons = [1, 2, 3].map((n) => { const [c, s] = lessonStatus(n); return `<a class="lesson" href="#/${WEEK}/${n}"><span class="k">${esc(t('lessonN', { n }))} · 50 ${esc(t('min'))}</span><span class="t">${esc(t('l' + n + 'Title'))}</span><span class="tag ${c}">${esc(s)}</span></a>`; }).join('');
+  const pic = ['room-nano', 'room-organic', 'flask'];
+  const lessons = [1, 2, 3].map((n) => { const [c, s] = lessonStatus(n); return `<a class="lesson" href="#/${WEEK}/${n}"><span class="limg" style="background-image:url(../assets/home/${pic[n - 1]}.webp)"></span><span class="lb"><span class="k">${esc(t('lessonN', { n }))} · 50 ${esc(t('min'))}</span><span class="t">${esc(t('l' + n + 'Title'))}</span><span class="tag ${c}">${esc(s)}</span></span></a>`; }).join('');
   const weeks = WEEKS.map((w, i) => `<li class="week${i === 0 ? ' open' : ''}"><span class="n">${i + 1}</span><span class="grow"><span class="t">${esc(tr(w))}</span><br><span class="s">${i === 0 ? esc(t('weekOpen')) : esc(t('soon'))}</span></span></li>`).join('');
   return `<div class="phead"><div class="eyebrow">${esc(t('practice'))}</div><h1>${esc(t('roomTitle'))}</h1></div>
-  <section class="panel hi"><div class="hero">
-    <div><div class="eyebrow">${esc(t('myTeam'))}</div><div class="big">${esc(t('teamN', { n: st.team }))}</div></div>
+  <section class="panel hi"><h2>${esc(t('myTeam'))}</h2><div class="hero">
+    <div><div class="big">${esc(t('teamN', { n: st.team }))}</div></div>
     <div class="kv"><span>${esc(t('drug'))}</span><b>${d ? esc(tr(d.name)) : esc(t('drugNone'))}</b></div>
     <div class="kv"><span>${esc(t('inTeam'))}</span><b>${esc(t('people', { n: st.size }))} · ${esc(t('youAre', { n: st.index }))}</b></div>
     <div class="kv grow"><span>${esc(t('passport'))}: ${step} / 10</span><div class="bar"><i style="width:${step * 10}%"></i></div></div>
   </div>
   <p class="small mut" style="margin:14px 0 0">${esc(t('teamHint'))} <button type="button" class="linkbtn" data-act="changeTeam">${esc(t('changeTeam'))}</button></p></section>
-  <section class="panel"><div class="eyebrow">${esc(t('weekN', { n: 1 }))}</div><h2 style="margin-top:6px">${esc(tr(WEEKS[0]))}</h2><div class="lessons">${lessons}</div></section>
+  <section class="panel"><h2>${esc(t('weekN', { n: 1 }))}<small>${esc(tr(WEEKS[0]))}</small></h2><div class="lessons">${lessons}</div></section>
   <section class="panel"><h2>${esc(t('weeks'))}</h2><ul class="weeks">${weeks}</ul></section>`;
 }
 
 /* ---------- занятия ---------- */
 function crumbs(n) {
-  return `<nav class="crumbs" aria-label="${esc(t('weekN', { n: 1 }))}">${[1, 2, 3].map((k) => `<a href="#/${WEEK}/${k}"${k === n ? ' aria-current="page"' : ''}>${esc(t('lessonN', { n: k }))}</a>`).join('')}</nav>`;
+  const arr = (k, icon, label) => (k >= 1 && k <= 3
+    ? `<a class="arr" href="#/${WEEK}/${k}" aria-label="${esc(label)}: ${esc(t('lessonN', { n: k }))}">${icon}</a>`
+    : `<span class="arr" aria-disabled="true">${icon}</span>`);
+  return `<nav class="lnav" aria-label="${esc(t('weekN', { n: 1 }))}">${arr(n - 1, ICON.back, t('prevL'))}<span class="dash" aria-hidden="true">${[1, 2, 3].map((k) => `<i${k === n ? ' class="on"' : ''}></i>`).join('')}</span>${arr(n + 1, ICON.arrow, t('nextL'))}<span class="cnt">${n} / 3</span></nav>`;
+}
+/** Внизу занятия — крупная ссылка на следующее (после третьего — обратно в комнату). */
+function nextLink(n) {
+  return n < 3
+    ? `<nav class="nextl"><a href="#/${WEEK}/${n + 1}"><span class="small">${esc(t('nextL'))} · ${esc(t('lessonN', { n: n + 1 }))}</span><span class="big">${esc(t('l' + (n + 1) + 'Title'))} ${ICON.arrow}</span></a></nav>`
+    : `<nav class="nextl"><a href="#/"><span class="small">${esc(t('weekN', { n: 1 }))}</span><span class="big">${esc(t('backRoom'))} ${ICON.arrow}</span></a></nav>`;
 }
 function pageLesson(n) {
   const head = `<div class="phead"><div class="eyebrow">${esc(t('weekN', { n: 1 }))} · ${esc(t('lessonN', { n }))} · 50 ${esc(t('min'))}</div><h1>${esc(t('l' + n + 'Title'))}</h1>${crumbs(n)}</div>`;
-  if (n === 1) return head + lesson1();
-  if (n === 2) return head + `<div data-dyn="l2"></div>`;
-  return head + lesson3();
+  if (n === 1) return head + lesson1() + nextLink(1);
+  if (n === 2) return head + `<div data-dyn="l2"></div>` + nextLink(2);
+  return head + lesson3() + nextLink(3);
 }
 const ownerTag = (owner) => (owner === st.index ? `<span class="tag me">${esc(t('mine'))}</span>` : `<span class="tag">${esc(t('memberN', { n: owner }))}</span>`);
 // Кнопка сдачи всегда активна: готовность проверяется при нажатии (блок не перерисовывается, пока в нём печатают).
