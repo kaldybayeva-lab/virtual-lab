@@ -81,10 +81,10 @@ const SHAPES = {
 export function createParticles(canvas) {
   const ctx = canvas.getContext('2d');
   const reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  const N = window.innerWidth < 720 ? 420 : 780;
+  const N = window.innerWidth < 720 ? 480 : 900;
   const pos = new Float32Array(N * 3), vel = new Float32Array(N * 3), tgt = new Float32Array(N * 3);
   const start = new Float32Array(N), size = new Float32Array(N);
-  for (let i = 0; i < N; i++) size[i] = 0.7 + R() * 1.3;
+  for (let i = 0; i < N; i++) size[i] = 0.8 + R() * 1.5;
   let shape = '', mode = 'spin', color = '143,220,255', additive = true, strength = 1;
   let raf = 0, visible = true, settled = 0, placed = false;
 
@@ -113,7 +113,7 @@ export function createParticles(canvas) {
     if (!w || !h) return;
     if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
     const mob = w < 720;
-    const cx = mob ? w - 78 : Math.min(w - 150, w / 2 + 378), cy = mob ? 146 : 182, rad = mob ? 66 : 104;
+    const cx = mob ? w - 92 : Math.min(w - 182, w / 2 + 366), cy = mob ? 152 : 212, rad = mob ? 80 : 134;
     const t = now / 1000;
     const ang = reduce ? 0.5 : mode === 'spin' ? t * 0.22 : Math.sin(t * 0.55) * 0.42;
     const tilt = mode === 'spin' ? 0.36 : 0.1;
