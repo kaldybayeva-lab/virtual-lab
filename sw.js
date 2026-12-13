@@ -1,9 +1,27 @@
 /* Офлайн-кэш виртуальной лаборатории. При каждом релизе меняйте CACHE и APP_VERSION в config.js.
    CORE — все файлы приложения, работ и панели (тест tests/sw.test.js проверяет, что список полный). */
-const CACHE = 'vlab-v1.3.0';
+const CACHE = 'vlab-v1.4.0';
 const CORE = [
   "./",
   "index.html",
+  "lab.html",
+  "assets/home/home.css",
+  "assets/home/home.js",
+  "assets/home/flask.webp",
+  "assets/home/room-organic.webp",
+  "assets/home/room-polymer.webp",
+  "assets/home/room-nano.webp",
+  "nano/",
+  "nano/index.html",
+  "nano/nano.css",
+  "nano/nano.js",
+  "nano/api.js",
+  "nano/texts.js",
+  "nano/data/week1.js",
+  "nano/media/hair-kk.webp",
+  "nano/media/hair-ru.webp",
+  "nano/media/dim-kk.webp",
+  "nano/media/dim-ru.webp",
   "config.js",
   "manifest.webmanifest",
   "icon.svg",
@@ -195,6 +213,8 @@ self.addEventListener('fetch', (e) => {
   const own = url.origin === self.location.origin;
   const font = /fonts\.(googleapis|gstatic)\.com$/.test(url.hostname);
   if (!own && !font) return;
+  // Видео браузер загружает сам, частями (Range): через кэш они не идут — иначе не работает перемотка, а в Safari и показ.
+  if (own && /\.(mp4|webm)$/.test(url.pathname)) return;
   // Свои файлы перепроверяются в сети мимо HTTP-кэша браузера.
   const refresh = () => (own && req.mode !== 'navigate' ? fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }) : fetch(req));
   // config.js (адрес сервера преподавателя, версия) — сначала сеть: новая настройка действует сразу; без сети — из кэша.

@@ -3,22 +3,90 @@
 <head>
 <meta charset="utf-8">
 <meta name="google" content="notranslate">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Виртуалды зертхана · Виртуальная лаборатория</title>
-<meta name="description" content="Виртуальная лаборатория: химия функциональных производных органических молекул">
-<meta name="theme-color" content="#1d3f7a">
+<meta name="description" content="Виртуалды зертхана: зертханалық жұмыстар, практикалық сабақтар және командалық жобалар · Виртуальная лаборатория">
+<meta name="theme-color" content="#030814">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geologica:wght@400;500;600;700;800&family=PT+Sans:wght@400;700&display=swap">
-<link rel="stylesheet" href="app/tokens.css">
-<link rel="stylesheet" href="app/styles.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500;600&display=swap">
+<link rel="preload" as="image" href="assets/home/flask.webp">
+<script>
+  // Старые ссылки на работы (…/virtual-lab/#/lab/08, ?preview=…) ведут в лабораторию.
+  (function () {
+    var h = location.hash || '';
+    if (h.indexOf('#/') === 0 || /[?&]preview=/.test(location.search)) location.replace('lab.html' + location.search + h);
+  })();
+</script>
+<link rel="stylesheet" href="assets/home/home.css">
 </head>
 <body>
-<div id="app" class="wrap"><p style="padding:20px">…</p></div>
-<noscript><p style="padding:20px">Включите JavaScript · JavaScript қосыңыз · Please enable JavaScript.</p></noscript>
-<script type="module" src="app/main.js"></script>
+<div id="stage" class="stage">
+  <div class="bg ease" id="bg" aria-hidden="true">
+    <div class="vin"><img class="kb bgimg" src="assets/home/flask.webp" alt=""><div class="beam"></div></div>
+  </div>
+  <div class="roombg" aria-hidden="true">
+    <div class="wipe" data-bg="0"><img src="assets/home/room-organic.webp" alt=""></div>
+    <div class="wipe" data-bg="1"><img src="assets/home/room-polymer.webp" alt=""></div>
+    <div class="wipe" data-bg="2"><img src="assets/home/room-nano.webp" alt=""></div>
+  </div>
+  <div class="shade" aria-hidden="true"></div>
+  <div class="shade2" aria-hidden="true"></div>
+
+  <header class="hdr fade">
+    <a class="logo" href="./" aria-label="Виртуалды зертхана">
+      <svg width="30" height="30" viewBox="0 0 30 30" fill="none" aria-hidden="true"><circle cx="15" cy="15" r="13.5" stroke="#EAF4FF" stroke-width="1.4"/><circle cx="15" cy="15" r="3" fill="#45C8F2"/></svg>
+      <span data-t="brand">Виртуалды зертхана</span>
+    </a>
+    <nav class="hnav">
+      <a href="./" data-t="navHome">Басты бет</a>
+      <a href="#rooms" data-act="open" data-t="navRooms">Бөлмелер</a>
+      <a href="teacher/" data-t="navTeacher">Оқытушыға</a>
+    </nav>
+    <div class="hlang" role="group" aria-label="Тіл · Язык">
+      <button type="button" data-lang="kk">ҚАЗ</button><span aria-hidden="true">|</span><button type="button" data-lang="ru">РУС</button>
+    </div>
+    <button type="button" class="burger" data-act="menu" aria-label="Мәзір" aria-expanded="false"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="#EAF4FF" stroke-width="1.6" aria-hidden="true"><path d="M3 6.5h12M3 11.5h12"/></svg></button>
+  </header>
+
+  <div class="mmenu" id="mmenu" hidden>
+    <a href="./" data-t="navHome">Басты бет</a>
+    <a href="#rooms" data-act="open" data-t="navRooms">Бөлмелер</a>
+    <a href="teacher/" data-t="navTeacher">Оқытушыға</a>
+    <div class="mlang"><button type="button" data-lang="kk">ҚАЗ</button><button type="button" data-lang="ru">РУС</button></div>
+    <p class="mcopy"><span class="copyline"></span></p>
+  </div>
+
+  <main id="main">
+    <div class="htitle ease" id="hero">
+      <h1><span class="ln"><span class="up" style="animation-delay:.15s" data-t="title1">Виртуалды</span></span><span class="ln"><span class="up" style="animation-delay:.32s" data-t="title2">зертхана</span></span></h1>
+      <p class="tag fade" style="animation-delay:1.1s" data-t="tagline">ТӘЖІРИБЕ · ЖОБА · НӘТИЖЕ</p>
+      <button type="button" class="pill fade" style="animation-delay:1.3s" data-act="open"><span data-t="cta">Бөлмені таңдау</span> <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#EAF4FF" stroke-width="1.6" aria-hidden="true"><path d="M5 2.5L9.5 7 5 11.5"/></svg></button>
+    </div>
+
+    <div class="rhead ease" id="rhead" aria-hidden="true">
+      <div class="eyebrow" data-t="roomsEyebrow">БӨЛМЕЛЕР</div>
+      <h2 data-t="roomsTitle">Бөлмені таңдаңыз</h2>
+    </div>
+
+    <section class="cards" id="rooms" aria-label="Бөлмелер"></section>
+
+    <button type="button" class="hint ease fade" id="hint" data-act="open" style="animation-delay:2.2s"><span data-t="hint">БӨЛМЕЛЕР</span><svg class="nudge" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#7FDCFF" stroke-width="1.6" aria-hidden="true"><path d="M3.5 6l4.5 4.5L12.5 6"/></svg></button>
+
+    <div class="ctrls ease" id="ctrls">
+      <button type="button" class="rb homebtn" data-act="close"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3.5 10l4.5-4.5L12.5 10"/></svg><span data-t="homeBtn">Басты бет</span></button>
+      <button type="button" class="rb round" data-act="prev" data-t-label="prev" aria-label="Алдыңғы бөлме"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#EAF4FF" stroke-width="1.6" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg></button>
+      <div class="dots" aria-hidden="true"><span></span><span></span><span></span></div>
+      <button type="button" class="rb round" data-act="next" data-t-label="next" aria-label="Келесі бөлме"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#EAF4FF" stroke-width="1.6" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg></button>
+    </div>
+  </main>
+
+  <footer class="foot"><span class="copyline"></span></footer>
+</div>
+<noscript><p style="padding:20px;color:#fff">JavaScript қосыңыз · Включите JavaScript.</p></noscript>
+<script type="module" src="assets/home/home.js"></script>
 </body>
 </html>

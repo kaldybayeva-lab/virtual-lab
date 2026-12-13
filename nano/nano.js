@@ -1,0 +1,452 @@
+// Комната «Нано»: вход по коду, команда, недели, задания первой недели. Языки — kk и ru.
+import * as api from './api.js';
+import { CONFIG } from '../config.js';
+import { formatCode, luhnDigit } from '../app/code.js';
+import { esc } from '../app/dom.js';
+import { S, WEEKS, ROLES } from './texts.js';
+import { OBJECTS, DIM, COMP, ORIGIN, DRUGS, PARTS, drugById, objectOk, objectFilled, massOk, moleculesOk, ownerOf } from './data/week1.js';
+
+const WEEK = 'w1';
+const app = document.getElementById('app');
+const ls = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* нет хранилища */ } },
+};
+
+let lang = ls.get('vlab_lang', 'kk') === 'ru' ? 'ru' : 'kk';
+let st = null;                 // состояние с сервера: команда, препарат, ответы команды
+let busy = false;
+let loadErr = null;
+const drafts = {};             // ключ → значение, которое ещё не подтвердил сервер
+const takeover = new Set();    // чужие части, которые студент решил заполнить сам
+let pending = ls.get('vlab_nano_pending', {});
+let saveTimer = null, saveState = 'idle';
+let mineOnly = true;
+const quiz = ls.get('vlab_nano_quiz', {}); // разминка (только на устройстве)
+let tview = null;              // данные обзора преподавателя
+
+const tr = (x) => (x && (x[lang] || x.kk)) || '';
+const t = (k, vars) => { let s = tr(S[k]) || k; if (vars) for (const [a, b] of Object.entries(vars)) s = s.split('{' + a + '}').join(b); return s; };
+const errText = (e) => (e && e.text ? tr(e.text) : String((e && e.message) || e));
+
+/* ---------- данные ---------- */
+const items = () => (st && st.work && st.work.items) || {};
+const submitted = (l) => !!(st && st.work && st.work.submitted && st.work.submitted[l]);
+const val = (id) => (id in drafts ? drafts[id] : (items()[id] ? items()[id].v : undefined));
+const author = (id) => (items()[id] ? items()[id].by : 0);
+const objOwner = (o) => ((o.n - 1) % Math.max(1, st.size)) + 1;
+const canEdit = (id, owner, lesson) => !submitted(lesson) && (owner === st.index || owner === 0 || takeover.has(id) || author(id) === st.index);
+const textFilled = (id) => String(val(id) || '').trim().length >= 3;
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+/** Вопрос «да / нет» в окне на странице (вместо confirm браузера). */
+function ask(message) {
+  return new Promise((resolve) => {
+    const wrap = document.createElement('div');
+    wrap.className = 'modal'; wrap.setAttribute('role', 'dialog'); wrap.setAttribute('aria-modal', 'true');
+    wrap.innerHTML = `<div class="mbox"><p>${esc(message)}</p><div class="row" style="justify-content:flex-end;margin-top:16px"><button type="button" class="btn" data-no>${esc(t('cancel'))}</button><button type="button" class="btn pri" data-yes>${esc(t('confirm'))}</button></div></div>`;
+    const prev = document.activeElement;
+    const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); done(false); } };
+    const done = (v) => { wrap.remove(); document.removeEventListener('keydown', onKey, true); if (prev && prev.isConnected && prev.focus) prev.focus(); resolve(v); };
+    wrap.addEventListener('click', (e) => { if (e.target === wrap || e.target.closest('[data-no]')) done(false); else if (e.target.closest('[data-yes]')) done(true); });
+    document.addEventListener('keydown', onKey, true);
+    document.body.append(wrap);
+    wrap.querySelector('[data-yes]').focus();
+  });
+}
+function toast(msg) {
+  document.querySelectorAll('.toast').forEach((x) => x.remove());
+  const el = document.createElement('div'); el.className = 'toast'; el.setAttribute('role', 'status'); el.textContent = msg;
+  document.body.append(el); setTimeout(() => el.remove(), 4200);
+}
+
+async function load(quiet) {
+  if (!api.me()) { st = null; return; }
+  if (!quiet) { busy = true; render(); }
+  try { st = await api.state(WEEK); loadErr = null; }
+  catch (e) {
+    if (e.code === 'bad_code') { api.logout(); st = null; loadErr = null; }
+    else if (!quiet || !st) loadErr = e;
+  }
+  busy = false;
+}
+
+function queueSave(id, v, now) {
+  drafts[id] = v; pending[id] = v; ls.set('vlab_nano_pending', pending);
+  saveState = 'saving'; paintSave();
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(flush, now ? 0 : 900);
+}
+async function flush() {
+  clearTimeout(saveTimer);
+  const batch = pending; if (!Object.keys(batch).length) { saveState = 'idle'; paintSave(); return; }
+  pending = {}; saveState = 'saving'; paintSave();
+  try {
+    const res = await api.save(WEEK, batch);
+    st = res;
+    for (const id of Object.keys(batch)) if (!(id in pending) && (same(drafts[id], items()[id] && items()[id].v) || drafts[id] === '' || (res.locked || []).includes(id))) delete drafts[id];
+    if ((res.locked || []).length) toast(t('lockedNote'));
+    ls.set('vlab_nano_pending', pending);
+    saveState = Object.keys(pending).length ? 'saving' : 'saved';
+    update();
+  } catch (e) {
+    pending = { ...batch, ...pending }; ls.set('vlab_nano_pending', pending);
+    if (e.transient) { saveState = 'error'; saveTimer = setTimeout(flush, 8000); } else { saveState = 'idle'; pending = {}; ls.set('vlab_nano_pending', pending); toast(errText(e)); }
+  }
+  paintSave();
+}
+function paintSave() {
+  const el = document.querySelector('.savest'); if (!el) return;
+  el.textContent = saveState === 'saving' ? t('saving') : saveState === 'saved' ? '✓ ' + t('saved') : saveState === 'error' ? t('saveErr') : '';
+  el.classList.toggle('err', saveState === 'error');
+}
+
+/* ---------- маршруты ---------- */
+function route() {
+  const p = (location.hash || '#/').replace(/^#\/?/, '').split('/').filter(Boolean);
+  if (p[0] === 'teacher') return { name: 'teacher' };
+  if (p[0] === WEEK && ['1', '2', '3'].includes(p[1])) return { name: 'lesson', n: +p[1] };
+  return { name: 'home' };
+}
+
+const ICON = { arrow: '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 2.5L9.5 7 5 11.5"/></svg>', back: '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 2.5L4.5 7 9 11.5"/></svg>' };
+
+function topbar() {
+  const me = api.me();
+  const r = route();
+  const back = r.name === 'home' ? `<a class="back" href="../index.html#rooms">${ICON.back} ${esc(t('rooms'))}</a>` : `<a class="back" href="#/">${ICON.back} ${esc(t('roomShort'))}</a>`;
+  return `<header class="top">${back}<span class="brand grow">${esc(t('roomShort'))}</span>
+    <span class="savest" role="status" aria-live="polite"></span>
+    <span class="lang" role="group" aria-label="Тіл · Язык"><button type="button" data-act="lang" data-v="kk" aria-pressed="${lang === 'kk'}">ҚАЗ</button>|<button type="button" data-act="lang" data-v="ru" aria-pressed="${lang === 'ru'}">РУС</button></span>
+    ${me && r.name !== 'teacher' ? `<span class="chip"><b>${esc(formatCode(me.code))}</b><span class="dim">${esc(me.group)}</span></span><button type="button" class="linkbtn" data-act="logout">${esc(t('logout'))}</button>` : ''}
+  </header>`;
+}
+function footer() {
+  const a = CONFIG.AUTHOR_SHORT || CONFIG.AUTHOR || {};
+  return `<footer class="foot"><span>© ${esc(a[lang] || a.ru || '')}, ${new Date().getFullYear()} · ${esc(t('rights'))}</span><span>${api.trial ? esc(t('trialBadge')) + ' · ' : ''}v${esc(CONFIG.APP_VERSION || '')} · <a href="#/teacher">${esc(t('tTitle'))}</a></span></footer>`;
+}
+
+/* ---------- части страницы, которые обновляются без перерисовки видео ---------- */
+const DYN = {};
+let stale = false; // есть блок, который ждёт перерисовки, пока в нём печатают
+function update() {
+  document.querySelectorAll('[data-dyn]').forEach((el) => {
+    const fn = DYN[el.dataset.dyn]; if (!fn) return;
+    const a = document.activeElement;
+    if (a && el.contains(a) && (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && a.type !== 'button'))) { stale = true; return; }
+    const key = a && el.contains(a) && a.dataset ? [a.dataset.id, a.dataset.f, a.selectionStart, a.selectionEnd] : null;
+    el.innerHTML = fn();
+    if (key && key[0]) {
+      const again = [...el.querySelectorAll('[data-id]')].find((x) => x.dataset.id === key[0] && (x.dataset.f || '') === (key[1] || ''));
+      if (again && !again.disabled) { again.focus(); try { if (key[2] != null && again.setSelectionRange) again.setSelectionRange(key[2], key[3]); } catch (e) { /* не текстовое поле */ } }
+    }
+  });
+  paintSave();
+}
+
+function render() {
+  const r = route();
+  document.documentElement.lang = lang;
+  document.title = t('roomShort') + ' · ' + (lang === 'ru' ? 'Виртуальная лаборатория' : 'Виртуалды зертхана');
+  let body;
+  if (r.name === 'teacher') body = pageTeacher();
+  else if (!api.me()) body = pageLogin();
+  else if (busy && !st) body = `<p class="boot">${esc(t('loading'))}</p>`;
+  else if (!st) body = `<div class="panel"><div class="note err">${esc(errText(loadErr) || t('loading'))}</div><p style="margin-top:14px"><button class="btn" data-act="reload">${esc(t('retry'))}</button></p></div>`;
+  else if (!st.team) body = pageTeam();
+  else if (r.name === 'lesson') body = pageLesson(r.n);
+  else body = pageHome();
+  app.innerHTML = topbar() + `<main id="main">${body}</main>` + footer();
+  update();
+  if (r.name === 'lesson') window.scrollTo(0, 0);
+}
+
+/* ---------- вход ---------- */
+function pageLogin() {
+  return `<div class="eyebrow" style="margin-top:28px">${esc(t('practice'))}</div><h1>${esc(t('roomTitle'))}</h1><p class="lead">${esc(t('roomLead'))}</p>
+  <form class="panel hi" data-form="login" style="max-width:520px"><h2>${esc(t('loginTitle'))}</h2><p class="mut">${esc(t('loginText'))}</p>
+    <label class="f" for="code">${esc(t('codeLabel'))}</label>
+    <input class="code-in" id="code" type="text" inputmode="numeric" autocomplete="off" placeholder="0000-0000" maxlength="11" required>
+    <div data-dyn="loginErr"></div>
+    <p style="margin-top:16px" class="row"><button class="btn pri" type="submit">${esc(t('loginBtn'))} ${ICON.arrow}</button>${api.trial ? `<button class="btn" type="button" data-act="demo">${esc(t('demoBtn'))}</button>` : ''}</p>
+    ${api.trial ? `<div class="note">${esc(t('trialNote'))}</div>` : ''}
+  </form>`;
+}
+let loginError = '';
+DYN.loginErr = () => (loginError ? `<div class="note err" role="alert">${esc(loginError)}</div>` : '');
+
+/* ---------- выбор команды ---------- */
+function pageTeam() {
+  const sizes = {}; (st.teams || []).forEach((x) => { sizes[x.team] = x.size; });
+  let btns = '';
+  for (let n = 1; n <= 8; n++) btns += `<button type="button" data-act="join" data-v="${n}"${(sizes[n] || 0) >= 6 ? ' disabled' : ''}><b>${n}</b><span>${sizes[n] ? esc(t('people', { n: sizes[n] })) : '—'}</span></button>`;
+  return `<div class="eyebrow" style="margin-top:28px">${esc(t('practice'))}</div><h1>${esc(t('chooseTeam'))}</h1><p class="lead">${esc(t('chooseTeamText'))}</p>
+  <div class="panel hi"><div class="teams">${btns}</div></div>`;
+}
+
+/* ---------- главная комнаты ---------- */
+function lessonStatus(n) {
+  const l = 'l' + n;
+  if (submitted(l)) return ['done', t('stDone')];
+  if (Object.keys(items()).some((id) => id.startsWith(l + '.')) || (n === 2 && st.drug)) return ['prog', t('stProg')];
+  return ['', t('stNew')];
+}
+function pageHome() {
+  const d = drugById(st.drug);
+  const step = submitted('l3') ? 1 : 0;
+  const lessons = [1, 2, 3].map((n) => { const [c, s] = lessonStatus(n); return `<a class="lesson" href="#/${WEEK}/${n}"><span class="k">${esc(t('lessonN', { n }))} · 50 ${esc(t('min'))}</span><span class="t">${esc(t('l' + n + 'Title'))}</span><span class="tag ${c}">${esc(s)}</span></a>`; }).join('');
+  const weeks = WEEKS.map((w, i) => `<li class="week${i === 0 ? ' open' : ''}"><span class="n">${i + 1}</span><span class="grow"><span class="t">${esc(tr(w))}</span><br><span class="s">${i === 0 ? esc(t('weekOpen')) : esc(t('soon'))}</span></span></li>`).join('');
+  return `<div class="eyebrow" style="margin-top:22px">${esc(t('practice'))}</div><h1>${esc(t('roomTitle'))}</h1>
+  <section class="panel hi"><div class="hero">
+    <div><div class="eyebrow">${esc(t('myTeam'))}</div><div class="big">${esc(t('teamN', { n: st.team }))}</div></div>
+    <div class="kv"><span>${esc(t('drug'))}</span><b>${d ? esc(tr(d.name)) : esc(t('drugNone'))}</b></div>
+    <div class="kv"><span>${esc(t('inTeam'))}</span><b>${esc(t('people', { n: st.size }))} · ${esc(t('youAre', { n: st.index }))}</b></div>
+    <div class="kv grow"><span>${esc(t('passport'))}: ${step} / 10</span><div class="bar"><i style="width:${step * 10}%"></i></div></div>
+  </div>
+  <p class="small mut" style="margin:14px 0 0">${esc(t('teamHint'))} <button type="button" class="linkbtn" data-act="changeTeam">${esc(t('changeTeam'))}</button></p></section>
+  <section class="panel"><div class="eyebrow">${esc(t('weekN', { n: 1 }))}</div><h2 style="margin-top:6px">${esc(tr(WEEKS[0]))}</h2><div class="lessons">${lessons}</div></section>
+  <section class="panel"><h2>${esc(t('weeks'))}</h2><ul class="weeks">${weeks}</ul></section>`;
+}
+
+/* ---------- занятия ---------- */
+function crumbs(n) {
+  return `<nav class="crumbs" aria-label="${esc(t('weekN', { n: 1 }))}">${[1, 2, 3].map((k) => `<a href="#/${WEEK}/${k}"${k === n ? ' aria-current="page"' : ''}>${esc(t('lessonN', { n: k }))}</a>`).join('')}</nav>`;
+}
+function pageLesson(n) {
+  const head = `<div class="eyebrow" style="margin-top:22px">${esc(t('weekN', { n: 1 }))} · ${esc(t('lessonN', { n }))} · 50 ${esc(t('min'))}</div><h1>${esc(t('l' + n + 'Title'))}</h1>${crumbs(n)}`;
+  if (n === 1) return head + lesson1();
+  if (n === 2) return head + `<div data-dyn="l2"></div>`;
+  return head + lesson3();
+}
+const ownerTag = (owner) => (owner === st.index ? `<span class="tag me">${esc(t('mine'))}</span>` : `<span class="tag">${esc(t('memberN', { n: owner }))}</span>`);
+// Кнопка сдачи всегда активна: готовность проверяется при нажатии (блок не перерисовывается, пока в нём печатают).
+const submitBlock = (lesson, label) => (submitted(lesson)
+  ? `<div class="note good">${esc(t('lockedNote'))}</div>`
+  : `<p class="row" style="margin-top:16px"><button class="btn pri" type="button" data-act="submit" data-v="${lesson}">${esc(label)}</button><span class="small mut grow">${esc(t('submitHint'))}</span></p>`);
+const READY = {
+  l1: () => OBJECTS.every((o) => objectFilled(val(o.id))),
+  l2: () => String(val('l2.m') == null ? '' : val('l2.m')).trim() !== '' && textFilled('l2.form') && textFilled('l2.nano') && textFilled('l2.form.s') && textFilled('l2.nano.s'),
+  l3: () => { const n = val('l3.n') || {}; return !!n.a && !!n.e && textFilled('l3.pain') && textFilled('l3.sum'); },
+};
+
+/* --- занятие 1 --- */
+function videoBlock(file, title, qdyn) {
+  return `<section class="panel"><h2>${esc(title)}</h2><div class="video"><video controls playsinline preload="metadata" poster="media/${file}-${lang}.webp" src="media/${file}-${lang}.mp4"></video><div class="q" data-dyn="${qdyn}"></div></div></section>`;
+}
+function lesson1() {
+  return videoBlock('hair', t('v1Title'), 'q1') + videoBlock('dim', t('v2Title'), 'q2')
+    + `<section class="panel hi"><h2>${esc(t('taskTitle'))}</h2><p class="mut">${esc(t('taskText'))}</p>
+      <ul class="rules"><li><b>${esc(t('colD'))}:</b> ${esc(t('ruleD'))}</li><li><b>${esc(t('colC'))}:</b> ${esc(t('ruleC'))}</li><li><b>${esc(t('colO'))}:</b> ${esc(t('ruleO'))}</li></ul>
+      <div data-dyn="l1"></div></section>`;
+}
+DYN.q1 = () => {
+  const ok = quiz.q1ok;
+  return `<h3>${esc(t('q1'))}</h3><div class="inline"><input type="text" inputmode="numeric" data-quiz="q1" value="${esc(quiz.q1 || '')}" aria-label="${esc(t('q1'))}"><button class="btn sm" type="button" data-act="quiz" data-v="q1">${esc(t('check'))}</button></div>
+  ${quiz.q1 != null && quiz.q1tried ? `<div class="note ${ok ? 'good' : 'warn'}" role="status">${esc(t(ok ? 'q1ok' : 'q1no'))}</div>` : ''}`;
+};
+DYN.q2 = () => {
+  const ok = quiz.q2 === '1D';
+  return `<h3>${esc(t('q2'))}</h3><div class="opts">${['0D', '1D', '2D', '3D'].map((x) => `<button type="button" data-act="q2" data-v="${x}" aria-pressed="${quiz.q2 === x}">${x}</button>`).join('')}</div>
+  ${quiz.q2 ? `<div class="note ${ok ? 'good' : 'warn'}" role="status">${esc(t(ok ? 'q2ok' : 'q2no'))}</div>` : ''}`;
+};
+const opt = (list, cur) => `<option value="">${esc(t('choose'))}</option>` + list.map(([v, name]) => `<option value="${v}"${cur === v ? ' selected' : ''}>${esc(tr(name))}</option>`).join('');
+const labelOf = (list, v) => { const x = list.find((y) => y[0] === v); return x ? tr(x[1]) : '—'; };
+const keyText = (o) => (o.d[0] === 'no' ? labelOf(DIM, 'no') : [labelOf(DIM, o.d[0]), labelOf(COMP, o.c[0]), labelOf(ORIGIN, o.o[0])].join(' · '));
+DYN.l1 = () => {
+  const done = submitted('l1');
+  const filled = OBJECTS.filter((o) => objectFilled(val(o.id))).length;
+  const score = OBJECTS.filter((o) => objectOk(o, val(o.id))).length;
+  const list = OBJECTS.filter((o) => done || !mineOnly || objOwner(o) === st.index || takeover.has(o.id) || author(o.id) === st.index);
+  const rows = list.map((o) => {
+    const v = val(o.id) || {}; const owner = objOwner(o); const edit = canEdit(o.id, owner, 'l1');
+    const by = author(o.id);
+    const ok = done ? objectOk(o, val(o.id)) : null;
+    const dis = edit ? '' : ' disabled';
+    const meta = `${ownerTag(owner)}${by && by !== owner ? `<span class="tag">${esc(t('filledBy', { n: by }))}</span>` : ''}${objectFilled(v) && !done ? `<span class="tag done">✓</span>` : ''}${!edit && !done && !objectFilled(v) ? `<button type="button" class="btn sm" data-act="take" data-v="${o.id}">${esc(t('takeOver'))}</button>` : ''}`;
+    const res = done ? `<div class="res"><span class="${ok ? 'okc' : 'noc'}">${ok ? '✓ ' + esc(t('right')) : '✗ ' + esc(t('wrong'))}</span> · ${esc(t('keyIs'))}: ${esc(keyText(o))}${o.dispute ? `<br><span class="tag flag">⚑ ${esc(t('disputed'))}</span> ${esc(tr(o.dispute))}` : ''}</div>` : '';
+    return `<div class="obj${owner === st.index ? ' mine' : ''}${done ? (ok ? ' ok' : ' no') : ''}"><span class="num">${o.n}</span><div><div class="nm">${esc(tr(o.name))}</div><div class="meta">${meta}</div></div>
+      <select data-id="${o.id}" data-f="d" aria-label="${esc(t('colD'))} — ${o.n}"${dis}>${opt(DIM, v.d)}</select>
+      <select data-id="${o.id}" data-f="c" aria-label="${esc(t('colC'))} — ${o.n}"${dis || (v.d === 'no' ? ' disabled' : '')}>${opt(COMP, v.d === 'no' ? '' : v.c)}</select>
+      <select data-id="${o.id}" data-f="o" aria-label="${esc(t('colO'))} — ${o.n}"${dis || (v.d === 'no' ? ' disabled' : '')}>${opt(ORIGIN, v.d === 'no' ? '' : v.o)}</select>${res}</div>`;
+  }).join('');
+  return `${done ? `<div class="note good" role="status"><b>${esc(t('score', { a: score, b: OBJECTS.length }))}</b> · ${esc(t('scoreHint'))}</div>` : ''}
+    <div class="row" style="margin-top:14px"><span class="grow"><b>${esc(t('filled', { a: filled, b: OBJECTS.length }))}</b> <span class="mut small">· ${esc(t('split', { n: st.size }))}</span></span>
+      ${done ? '' : `<span class="opts"><button type="button" data-act="mine" data-v="1" aria-pressed="${mineOnly}">${esc(t('showMine'))}</button><button type="button" data-act="mine" data-v="0" aria-pressed="${!mineOnly}">${esc(t('showAll'))}</button></span>`}
+      ${api.trial && !done && filled < OBJECTS.length ? `<button type="button" class="btn sm" data-act="trialFill">${esc(t('trialFill'))}</button>` : ''}</div>
+    <div class="colhead" aria-hidden="true"><span>№</span><span>${esc(t('colObj'))}</span><span>${esc(t('colD'))}</span><span>${esc(t('colC'))}</span><span>${esc(t('colO'))}</span></div>
+    <div class="objs">${rows}</div>${submitBlock('l1', t('submitL'))}`;
+};
+
+/* --- занятия 2 и 3: части задания по препарату --- */
+function partBox(id, lesson, title, text, body, owner) {
+  const mine = owner === st.index;
+  const edit = canEdit(id, owner, lesson);
+  const by = author(id);
+  const head = owner === 0 ? `<span class="tag">${esc(t('anyone'))}</span>` : ownerTag(owner);
+  return `<div class="part${mine ? ' mine' : ''}"><div class="hd"><h3>${esc(title)}</h3>${head}${by && by !== owner && owner !== 0 ? `<span class="tag">${esc(t('filledBy', { n: by }))}</span>` : ''}${!edit && !submitted(lesson) && val(id) == null ? `<button type="button" class="btn sm" data-act="take" data-v="${id}">${esc(t('takeOver'))}</button>` : ''}</div><p class="mut">${text}</p>${body(edit)}</div>`;
+}
+const textArea = (id, edit, src) => `<textarea data-id="${id}" placeholder="${esc(t('answerPh'))}" maxlength="1500"${edit ? '' : ' disabled'}>${esc(val(id) || '')}</textarea>${src ? `<label class="f" for="s-${id}">${esc(t('source'))}</label><input id="s-${id}" type="text" data-id="${id}.s" maxlength="300" placeholder="https://…" value="${esc(val(id + '.s') || '')}"${edit ? '' : ' disabled'}>` : ''}`;
+const partOwner = (id) => ownerOf(PARTS.findIndex((p) => p.id === id), st.size);
+
+DYN.l2 = () => {
+  const d = drugById(st.drug);
+  if (!d) {
+    const takenBy = {}; (st.teams || []).forEach((x) => { if (x.drug && x.team !== st.team) takenBy[x.drug] = x.team; });
+    return `<section class="panel hi"><h2>${esc(t('drawTitle'))}</h2><p class="mut">${esc(t('drawText'))}</p><div class="drugs">${DRUGS.map((x) => `<button type="button" data-act="drug" data-v="${x.id}"${takenBy[x.id] ? ' disabled' : ''}><b>${esc(tr(x.name))}</b><span>${esc(tr(x.use))}</span>${takenBy[x.id] ? `<span class="tag">${esc(t('taken'))} · ${esc(t('teamN', { n: takenBy[x.id] }))}</span>` : ''}</button>`).join('')}</div></section>`;
+  }
+  const m = val('l2.m');
+  const mOk = m != null && m !== '' ? massOk(d, m) : null;
+  return `<section class="panel hi"><div class="eyebrow">${esc(t('drug'))} · ${esc(t('teamN', { n: st.team }))}</div><h2 style="margin-top:6px;font-size:28px;font-weight:300">${esc(tr(d.name))}</h2><p class="mut"><b>${esc(t('usedFor'))}:</b> ${esc(tr(d.use))}</p>
+    <p class="small mut">${esc(t('partsHint', { n: st.size }))}</p>
+    ${partBox('l2.m', 'l2', t('pmTitle'), `${esc(t('pmText'))} <a href="https://pubchem.ncbi.nlm.nih.gov/#query=${encodeURIComponent(d.pub)}" target="_blank" rel="noopener">${esc(t('pubchem'))} ↗</a>`, (edit) => `<div class="inline"><input type="text" inputmode="decimal" data-id="l2.m" data-f="num" value="${esc(m == null ? '' : m)}" aria-label="${esc(t('pmTitle'))}"${edit ? '' : ' disabled'}><span class="mut">${esc(t('gmol'))}</span>${edit ? `<button class="btn sm" type="button" data-act="checkNum" data-v="l2.m">${esc(t('check'))}</button>` : ''}</div>${mOk === null || ('l2.m' in pending) ? '' : `<div class="fb ${mOk ? 'okc' : 'noc'}" role="status">${mOk ? '✓ ' + esc(t('right')) : '✗ ' + esc(t('pmNo'))}</div>`}`, partOwner('l2.m'))}
+    ${partBox('l2.form', 'l2', t('pfTitle'), esc(t('pf_' + d.id) === 'pf_' + d.id ? t('pfText') : t('pf_' + d.id)), (edit) => textArea('l2.form', edit, true), partOwner('l2.form'))}
+    ${partBox('l2.nano', 'l2', t('pnTitle'), esc(t('pnText')), (edit) => textArea('l2.nano', edit, true), partOwner('l2.nano'))}
+    ${submitBlock('l2', t('submitL'))}</section>`;
+};
+
+function lesson3() {
+  const roles = ROLES.map((r) => `<tr><th scope="row">${esc(tr(r.name))}</th><td>${esc(tr(r.does))}</td></tr>`).join('');
+  return `<section class="panel"><h2>${esc(t('introTitle'))}</h2><p>${esc(t('introText'))}</p>
+      <ol class="rules"><li>${esc(t('rule1'))}</li><li>${esc(t('rule2'))}</li><li>${esc(t('rule3'))}</li></ol><p class="small mut" style="margin-top:10px">${esc(t('milestones'))}</p>
+      <details><summary>${esc(t('rolesTitle'))}</summary><table class="roles"><tbody>${roles}</tbody></table><p class="small mut" style="margin-top:8px">${esc(t('rolesNote'))}</p></details>
+      <div data-dyn="role"></div></section>
+    <div data-dyn="l3"></div>`;
+}
+DYN.role = () => { const n = Math.min(st.size, ROLES.length) || 1; const r = ROLES[(st.index - 1 + n) % n]; return `<div class="note">${esc(t('nextRole'))} <b>${esc(tr(r.name))}</b></div>`; };
+DYN.l3 = () => {
+  const d = drugById(st.drug);
+  if (!d) return `<section class="panel hi"><h2>${esc(t('stepTitle'))}</h2><div class="note warn">${esc(t('needDrug'))}</div><p style="margin-top:14px"><a class="btn pri" href="#/${WEEK}/2">${esc(t('lessonN', { n: 2 }))} ${ICON.arrow}</a></p></section>`;
+  const m = val('l2.m'); const mOk = m != null && m !== '' && massOk(d, m);
+  const nv = val('l3.n') || {}; const nOk = nv.a != null && nv.a !== '' ? moleculesOk(d, nv) : null;
+  const hwId = 'l9.hw' + st.index; // домашнее задание — вне занятия: его дописывают и после сдачи шага
+  const others = Object.keys(items()).filter((id) => /^l9\.hw\d$/.test(id) && id !== hwId).map((id) => `<p class="small"><span class="tag">${esc(t('memberN', { n: id.slice(5) }))}</span> <span class="ans">${esc(items()[id].v)}</span></p>`).join('');
+  return `<section class="panel hi"><div class="eyebrow">${esc(t('passport'))} · 1 / 10</div><h2 style="margin-top:6px">${esc(t('stepTitle'))} — ${esc(tr(d.name))}</h2>
+    ${submitted('l3') ? `<div class="note good">${esc(t('passportDone'))}</div>` : ''}
+    <div class="part"><div class="hd"><h3>${esc(t('findTitle'))}</h3><span class="tag ${mOk ? 'done' : ''}">${mOk ? '✓' : '…'}</span></div><p class="mut">M = <b style="color:#fff">${m != null && m !== '' ? esc(m) : '—'}</b> ${esc(t('gmol'))} <span class="small">(${esc(t('fromL2'))})</span></p></div>
+    ${partBox('l3.n', 'l3', t('pcTitle'), esc(t('pcText')), (edit) => `<div class="sci"><span>N =</span><input type="text" inputmode="decimal" data-id="l3.n" data-f="a" value="${esc(nv.a == null ? '' : nv.a)}" aria-label="a"${edit ? '' : ' disabled'}><span>× 10</span><input class="exp" type="text" inputmode="numeric" data-id="l3.n" data-f="e" value="${esc(nv.e == null ? '' : nv.e)}" aria-label="n"${edit ? '' : ' disabled'}>${edit ? `<button class="btn sm" type="button" data-act="checkNum" data-v="l3.n">${esc(t('check'))}</button>` : ''}</div>${nOk === null || ('l3.n' in pending) ? '' : `<div class="fb ${nOk ? 'okc' : 'noc'}" role="status">${nOk ? '✓ ' + esc(t('right')) : '✗ ' + esc(t('pcNo'))}</div>`}`, partOwner('l3.n'))}
+    ${partBox('l3.pain', 'l3', t('ppTitle'), esc(t('ppText')), (edit) => textArea('l3.pain', edit, false), partOwner('l3.pain'))}
+    ${partBox('l3.sum', 'l3', t('psTitle'), esc(t('psText')), (edit) => textArea('l3.sum', edit, false), 0)}
+    ${submitBlock('l3', t('submit3'))}
+    <div class="part mine"><div class="hd"><h3>${esc(t('hwTitle'))}</h3><span class="tag me">${esc(t('each'))}</span></div><p class="mut">${esc(t('hwText'))}</p><textarea data-id="${hwId}" data-hw="1" placeholder="${esc(t('answerPh'))}" maxlength="1500">${esc(val(hwId) || '')}</textarea>${others}</div>
+  </section>`;
+};
+
+/* ---------- преподаватель ---------- */
+let tErr = '';
+function pageTeacher() {
+  const head = `<div class="eyebrow" style="margin-top:22px">${esc(t('roomShort'))}</div><h1>${esc(t('tTitle'))}</h1>`;
+  if (api.trial) return head + `<div class="panel"><div class="note">${esc(t('tTrial'))}</div></div>`;
+  if (!api.teacherToken()) return head + `<form class="panel hi" data-form="tlogin" style="max-width:460px"><p class="mut">${esc(t('tNote'))}</p><label class="f" for="tl">${esc(t('tLogin'))}</label><input id="tl" type="text" autocomplete="username" required><label class="f" for="tp">${esc(t('tPass'))}</label><input id="tp" type="password" autocomplete="current-password" required>${tErr ? `<div class="note err" role="alert">${esc(tErr)}</div>` : ''}<p style="margin-top:16px"><button class="btn pri" type="submit">${esc(t('loginBtn'))}</button></p></form>`;
+  return head + `<p class="row"><button class="btn sm" type="button" data-act="tRefresh">${esc(t('refresh'))}</button><button class="linkbtn" type="button" data-act="tLogout">${esc(t('logout'))}</button><span class="small mut grow">${esc(t('tHint'))}</span></p><div data-dyn="teacher"></div>`;
+}
+DYN.teacher = () => {
+  if (tErr) return `<div class="note err">${esc(tErr)}</div>`;
+  if (!tview) return `<p class="boot">${esc(t('loading'))}</p>`;
+  if (!tview.groups.length) return `<div class="panel"><div class="note">${esc(t('tEmpty'))}</div></div>`;
+  const names = api.teacherNames();
+  const who = (code) => (names[code] ? esc(names[code]) + ' · ' : '') + esc(formatCode(code));
+  const teamSel = (code, cur) => `<select data-tmove="${code}" aria-label="${esc(t('team'))}"><option value="0">${esc(t('tRemove'))}</option>${Array.from({ length: 12 }, (_, i) => `<option value="${i + 1}"${cur === i + 1 ? ' selected' : ''}>${i + 1}</option>`).join('')}</select>`;
+  return tview.groups.map((g) => `<section class="panel"><h2>${esc(g.group)}</h2>${g.teams.map((tm) => {
+    const d = drugById(tm.drug); const w = tm.work[WEEK] || { items: {}, submitted: {} }; const it = w.items; const v = (id) => (it[id] ? it[id].v : undefined);
+    const idx = (code) => tm.members.indexOf(code) + 1;
+    const filled = OBJECTS.filter((o) => objectFilled(v(o.id))).length; const score = OBJECTS.filter((o) => objectOk(o, v(o.id))).length;
+    const sub = (l) => (w.submitted[l] ? `<span class="tag done">${esc(t('stDone'))} ${new Date(w.submitted[l]).toLocaleTimeString(lang === 'ru' ? 'ru' : 'kk', { hour: '2-digit', minute: '2-digit' })}</span> <button class="btn sm" type="button" data-act="tReopen" data-g="${esc(g.group)}" data-team="${tm.team}" data-v="${l}">${esc(t('reopen'))}</button>` : `<span class="tag">${esc(t('stProg'))}</span>`);
+    const txt = (id) => (v(id) ? `<div class="ans">${esc(v(id))}</div>${v(id + '.s') ? `<div class="small dim ans">${esc(v(id + '.s'))}</div>` : ''}<div class="small dim">${it[id] ? who(it[id].by) : ''}</div>` : '<span class="dim">—</span>');
+    const objRows = OBJECTS.map((o) => { const a = v(o.id); return `<tr><td>${o.n}</td><td>${esc(tr(o.name))}</td><td>${a ? esc(a.d === 'no' ? labelOf(DIM, 'no') : [labelOf(DIM, a.d), labelOf(COMP, a.c), labelOf(ORIGIN, a.o)].join(' · ')) : '—'}</td><td>${a ? (objectOk(o, a) ? '<span class="okc">✓</span>' : '<span class="noc">✗</span>') : ''}${o.dispute ? ' ⚑' : ''}</td><td class="small dim">${it[o.id] ? idx(it[o.id].by) || '—' : ''}</td></tr>`; }).join('');
+    const m = v('l2.m'); const nv = v('l3.n');
+    const hw = Object.keys(it).filter((id) => /^l9\.hw\d$/.test(id)).map((id) => `<div class="ans">${esc(it[id].v)}</div><div class="small dim">${who(it[id].by)}</div>`).join('') || '<span class="dim">—</span>';
+    return `<div class="tteam"><div class="row"><h3 class="grow" style="margin:0">${esc(t('teamN', { n: tm.team }))}</h3><select data-tdrug="${tm.team}" data-g="${esc(g.group)}" aria-label="${esc(t('drug'))}"><option value="">${esc(t('drugNoneShort'))}</option>${DRUGS.map((x) => `<option value="${x.id}"${tm.drug === x.id ? ' selected' : ''}>${esc(tr(x.name))}</option>`).join('')}</select></div>
+      <table><tbody>${tm.members.map((c, i) => `<tr><td>${i + 1}</td><td>${who(c)}</td><td>${teamSel(c, tm.team)}</td></tr>`).join('')}</tbody></table>
+      <p class="row" style="margin-top:10px"><b>${esc(t('lessonN', { n: 1 }))}:</b> ${esc(t('filled', { a: filled, b: 18 }))} · ${esc(t('score', { a: score, b: 18 }))} ${sub('l1')}</p>
+      <details><summary>${esc(t('answers'))} — ${esc(t('lessonN', { n: 1 }))}</summary><table><tbody>${objRows}</tbody></table></details>
+      <p class="row" style="margin-top:10px"><b>${esc(t('lessonN', { n: 2 }))}:</b> M = ${m != null ? esc(m) : '—'} ${d && m != null ? (massOk(d, m) ? '<span class="okc">✓</span>' : '<span class="noc">✗</span>') : ''} ${sub('l2')}</p>
+      <details><summary>${esc(t('answers'))} — ${esc(t('lessonN', { n: 2 }))}</summary><table><tbody><tr><th>${esc(t('pfTitle'))}</th><td>${txt('l2.form')}</td></tr><tr><th>${esc(t('pnTitle'))}</th><td>${txt('l2.nano')}</td></tr></tbody></table></details>
+      <p class="row" style="margin-top:10px"><b>${esc(t('lessonN', { n: 3 }))}:</b> N = ${nv ? esc(nv.a) + ' × 10^' + esc(nv.e) : '—'} ${d && nv ? (moleculesOk(d, nv) ? '<span class="okc">✓</span>' : '<span class="noc">✗</span>') : ''} ${sub('l3')}</p>
+      <details><summary>${esc(t('answers'))} — ${esc(t('lessonN', { n: 3 }))}</summary><table><tbody><tr><th>${esc(t('ppTitle'))}</th><td>${txt('l3.pain')}</td></tr><tr><th>${esc(t('psTitle'))}</th><td>${txt('l3.sum')}</td></tr><tr><th>${esc(t('hwTitle'))}</th><td>${hw}</td></tr></tbody></table></details></div>`;
+  }).join('')}</section>`).join('');
+};
+async function tLoad() {
+  if (api.trial || !api.teacherToken()) return;
+  try { tview = await api.teacher('nanoOverview'); tErr = ''; } catch (e) { if (e.code === 'auth') { api.teacherLogout(); tview = null; render(); return; } tErr = errText(e); }
+  update();
+}
+async function tDo(action, data) { try { await api.teacher(action, data); await tLoad(); } catch (e) { toast(errText(e)); await tLoad(); } }
+
+/* ---------- события ---------- */
+async function act(a, v, el) {
+  if (a === 'lang') { lang = v; ls.set('vlab_lang', lang); render(); return; }
+  if (a === 'logout') { await flush(); api.logout(); st = null; location.hash = '#/'; render(); return; }
+  if (a === 'reload') { await load(); render(); return; }
+  if (a === 'demo') { const d = '7' + String(Math.floor(Math.random() * 1e6)).padStart(6, '0'); await doLogin(d + luhnDigit(d)); return; }
+  if (a === 'join') { try { st = await api.join(+v, WEEK); } catch (e) { toast(errText(e)); await load(true); } render(); return; }
+  if (a === 'changeTeam') { st = { ...st, team: null }; render(); return; }
+  if (a === 'quiz') { const inp = document.querySelector('[data-quiz="q1"]'); quiz.q1 = inp.value; quiz.q1tried = true; quiz.q1ok = Number(String(inp.value).replace(/\s/g, '')) === 800; ls.set('vlab_nano_quiz', quiz); update(); return; }
+  if (a === 'q2') { quiz.q2 = v; ls.set('vlab_nano_quiz', quiz); update(); return; }
+  if (a === 'mine') { mineOnly = v === '1'; update(); return; }
+  if (a === 'take') { takeover.add(v); update(); return; }
+  if (a === 'trialFill') { const map = {}; OBJECTS.forEach((o) => { if (objOwner(o) !== st.index) map[o.id] = { v: o.d[0] === 'no' ? { d: 'no' } : { d: o.d[0], c: o.c[0], o: o.o[0] }, by: objOwner(o) }; }); st = api.trialFill(WEEK, map); update(); return; }
+  if (a === 'checkNum') { flush(); return; }
+  if (a === 'drug') { const d = drugById(v); if (!(await ask(t('confirmDrug', { d: tr(d.name) })))) return; try { st = await api.setDrug(v, WEEK); } catch (e) { toast(errText(e)); await load(true); } update(); return; }
+  if (a === 'submit') { if (!READY[v]()) { toast(t('notReady_' + v)); return; } if (!(await ask(t('confirmSubmit')))) return; await flush(); try { st = await api.submit(WEEK, v); } catch (e) { toast(errText(e)); } update(); if (v === 'l1') { const el2 = document.querySelector('[data-dyn="l1"]'); if (el2) el2.scrollIntoView({ block: 'start' }); } return; }
+  if (a === 'tRefresh') { tview = null; update(); await tLoad(); return; }
+  if (a === 'tLogout') { api.teacherLogout(); tview = null; render(); return; }
+  if (a === 'tReopen') { if (await ask(t('reopenAsk'))) await tDo('nanoReopen', { group: el.dataset.g, team: +el.dataset.team, week: WEEK, lesson: v }); }
+}
+async function doLogin(raw) {
+  loginError = '';
+  try { await api.login(raw); await load(); render(); } catch (e) { loginError = errText(e); update(); }
+}
+
+app.addEventListener('click', (e) => { const b = e.target.closest('[data-act]'); if (b && !b.disabled) act(b.dataset.act, b.dataset.v, b); });
+app.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const f = e.target.dataset.form;
+  if (f === 'login') await doLogin(document.getElementById('code').value);
+  if (f === 'tlogin') { try { await api.teacherLogin(document.getElementById('tl').value.trim(), document.getElementById('tp').value); tErr = ''; render(); tLoad(); } catch (err) { tErr = errText(err); render(); } }
+});
+function fieldChanged(el, final) {
+  const id = el.dataset.id; if (!id || !st) return;
+  if (el.tagName === 'SELECT') {
+    const cur = { ...(val(id) || {}) }; cur[el.dataset.f] = el.value;
+    if (cur.d === 'no') { delete cur.c; delete cur.o; }
+    drafts[id] = cur;
+    if (objectFilled(cur)) queueSave(id, cur.d === 'no' ? { d: 'no' } : { d: cur.d, c: cur.c, o: cur.o }, true);
+    update(); return;
+  }
+  if (el.dataset.f === 'a' || el.dataset.f === 'e') {
+    const cur = { ...(val(id) || {}) }; cur[el.dataset.f] = el.value.trim(); drafts[id] = cur;
+    if (final && cur.a && cur.e) queueSave(id, { a: cur.a, e: cur.e }, true);
+    return;
+  }
+  const text = el.dataset.f === 'num' ? el.value.trim() : el.value;
+  if (el.dataset.f === 'num' && !final) { drafts[id] = text; return; }
+  queueSave(id, text, final);
+}
+app.addEventListener('input', (e) => { if (e.target.dataset.id && e.target.tagName !== 'SELECT') fieldChanged(e.target, false); });
+app.addEventListener('change', (e) => {
+  const el = e.target;
+  if (el.dataset.tmove) { tDo('nanoMove', { code: el.dataset.tmove, team: +el.value }); return; }
+  if (el.dataset.tdrug) { tDo('nanoSetDrug', { group: el.dataset.g, team: +el.dataset.tdrug, drug: el.value }); return; }
+  if (el.dataset.id) fieldChanged(el, true);
+});
+app.addEventListener('focusout', () => { setTimeout(() => { if (stale) { stale = false; update(); } }, 60); });
+app.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.dataset.quiz) { e.preventDefault(); act('quiz'); } });
+
+window.addEventListener('hashchange', () => { render(); if (route().name === 'teacher') tLoad(); else poll(); }); // при переходе — свежий состав команды и ответы
+window.addEventListener('beforeunload', () => { if (Object.keys(pending).length) flush(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
+async function poll() {
+  if (document.hidden || !st || !st.team || route().name === 'teacher' || saveState === 'saving') return;
+  const before = JSON.stringify([st.work, st.size, st.index, st.drug, st.teams]);
+  await load(true);
+  if (st && JSON.stringify([st.work, st.size, st.index, st.drug, st.teams]) !== before) { if (route().name === 'home') render(); else update(); }
+}
+setInterval(poll, 25000);
+
+(async function boot() {
+  await load();
+  render();
+  if (route().name === 'teacher') tLoad();
+  if (Object.keys(pending).length && st && st.team) { Object.assign(drafts, pending); flush(); }
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('../sw.js', { scope: '../' }).catch(() => {});
+})();

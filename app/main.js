@@ -101,8 +101,11 @@ function header() {
   const thLabel = { auto: t('themeAuto'), light: t('themeLight'), dark: t('themeDark') };
   const theme = h('button', { class: 'b themebtn', type: 'button', title: t('theme') + ': ' + thLabel[th], 'aria-label': t('theme') + ': ' + thLabel[th], html: THEME_ICON[th] });
   theme.onclick = () => { store.set('theme', themes[(themes.indexOf(th) + 1) % 3]); applyTheme(); render(); };
+  const rooms = tr({ ru: 'Комнаты', kk: 'Бөлмелер', en: 'Rooms' });
   return h('header', { class: 'top noprint' },
-    h('a', { class: 'brand', href: '#/', html: LOGO }, h('b', null, t('appName'))),
+    h('div', { style: 'display:flex;align-items:center;gap:12px;min-width:0' },
+      h('a', { href: './index.html', title: rooms, style: 'display:inline-flex;align-items:center;min-height:40px;padding:6px 14px;border-radius:10px;background:rgba(255,255,255,.13);color:rgba(255,255,255,.9);text-decoration:none;font-size:15px;white-space:nowrap' }, '‹ ' + rooms),
+      h('a', { class: 'brand', href: '#/', html: LOGO }, h('b', null, t('appName')))),
     h('div', { class: 'topr' }, lang, theme));
 }
 

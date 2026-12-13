@@ -20,7 +20,7 @@
 <main>
   <p><b>Переносим ваши данные на новый адрес сайта…</b></p>
   <p class="m">Деректеріңізді сайттың жаңа мекенжайына көшіріп жатырмыз… · Moving your data to the new site address…</p>
-  <p class="m"><a href="./">Открыть сайт · Сайтты ашу · Open the site</a></p>
+  <p class="m"><a href="lab.html">Открыть сайт · Сайтты ашу · Open the site</a></p>
 </main>
 <script>
 /*
@@ -59,7 +59,7 @@
     }
   } catch (e) { flag = flag || ''; }
   try { if (flag) sessionStorage.setItem('vlab_moved', flag); } catch (e) { /* без уведомления */ }
-  location.replace('./' + to);
+  location.replace('lab.html' + to);
 
   function parse(s) { try { return JSON.parse(s); } catch (e) { return null; } }
   function named(s) { var o = parse(s); return !!(o && o.name); }
