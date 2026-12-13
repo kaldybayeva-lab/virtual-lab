@@ -254,8 +254,7 @@ function lessonStatus(n) {
 function pageHome() {
   const d = drugById(st.drug);
   const step = submitted('l3') ? 1 : 0;
-  const pic = ['room-nano', 'room-organic', 'flask'];
-  const lessons = [1, 2, 3].map((n) => { const [c, s] = lessonStatus(n); return `<a class="lesson" href="#/${WEEK}/${n}"><span class="limg" style="background-image:url(../assets/home/${pic[n - 1]}.webp)"></span><span class="lb"><span class="k">${esc(t('lessonN', { n }))} · 50 ${esc(t('min'))}</span><span class="t">${esc(t('l' + n + 'Title'))}</span><span class="tag ${c}">${esc(s)}</span></span></a>`; }).join('');
+  const lessons = [1, 2, 3].map((n) => { const [c, s] = lessonStatus(n); return `<a class="lesson" href="#/${WEEK}/${n}"><span class="limg" style="background-image:url(media/l${n}.webp)"></span><span class="lb"><span class="k">${esc(t('lessonN', { n }))} · 50 ${esc(t('min'))}</span><span class="t">${esc(t('l' + n + 'Title'))}</span><span class="tag ${c}">${esc(s)}</span></span></a>`; }).join('');
   const weeks = WEEKS.map((w, i) => `<li class="week${i === 0 ? ' open' : ''}"><span class="n">${i + 1}</span><span class="grow"><span class="t">${esc(tr(w))}</span><br><span class="s">${i === 0 ? esc(t('weekOpen')) : esc(t('soon'))}</span></span></li>`).join('');
   return `<div class="phead"><div class="eyebrow">${esc(t('practice'))}</div><h1>${esc(t('roomTitle'))}</h1></div>
   <section class="panel hi"><h2>${esc(t('myTeam'))}</h2><div class="hero">

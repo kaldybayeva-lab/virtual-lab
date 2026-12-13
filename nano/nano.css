@@ -222,7 +222,7 @@ textarea{border-radius:8px}
 .hero .big{font-weight:200;font-size:52px}
 .lessons{grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px;margin-top:0}
 .lesson{padding:0;gap:0;overflow:hidden;border-radius:16px;background:var(--soft)}
-.limg{display:block;height:150px;background-size:cover;background-position:center;transition:transform .7s ease}
+.limg{display:block;aspect-ratio:16/9;background-size:cover;background-position:center;transition:transform .7s ease}
 .lesson:hover .limg{transform:scale(1.06)}
 .lb{display:flex;flex-direction:column;gap:6px;padding:14px 16px 16px;position:relative;background:inherit}
 .lesson .k{letter-spacing:.06em;font-weight:500}
