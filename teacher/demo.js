@@ -20,6 +20,13 @@ const STUDENTS = [
   { id: 'demo-7', group: 'Х-32', code: '69420875', label: label('Ж', 'G'), lang: 'ru' },
   { id: 'demo-8', group: 'Х-32', code: '17954033', label: label('З', 'H'), lang: 'kk' },
   { id: 'demo-9', group: 'Х-31', code: '92306711', label: label('И', 'I'), lang: 'ru' },
+  // другая дисциплина: группа комнаты «Нанотехнология»
+  { id: 'demo-10', group: 'ФП-41', code: '44102572', label: label('К', 'K'), lang: 'kk' },
+  { id: 'demo-11', group: 'ФП-41', code: '44160935', label: label('Л', 'L'), lang: 'kk' },
+  { id: 'demo-12', group: 'ФП-41', code: '44188209', label: label('М', 'M'), lang: 'kk' },
+  { id: 'demo-13', group: 'ФП-41', code: '44137461', label: label('Н', 'N'), lang: 'ru' },
+  { id: 'demo-14', group: 'ФП-41', code: '44171593', label: label('О', 'O'), lang: 'kk' },
+  { id: 'demo-15', group: 'ФП-41', code: '44123685', label: label('П', 'P'), lang: 'kk' },
 ].map((s) => ({ ...s, name: s.code }));
 
 /** Коды, выданные, но ещё не использованные (в демо — группа Х-32). */
@@ -205,6 +212,13 @@ export function buildDemoData(now = Date.now()) {
   // доступ к сайту
   for (const sid of ['demo-1', 'demo-2', 'demo-3', 'demo-4', 'demo-5', 'demo-6', 'demo-8', 'demo-9']) req(sid, 'access', '', [], 'approved', 9 * day + 2 * h, { decideAfter: 40 * 60000 });
   req('demo-7', 'access', '', [], 'pending', 35 * 60000);
+  // доступ в комнату «Нанотехнология»: один уже одобрен, четверо своих ждут, и один «гость» из другой группы
+  req('demo-10', 'access', 'room-nano', [], 'approved', 2 * day, { decideAfter: 10 * 60000 });
+  req('demo-11', 'access', 'room-nano', [], 'pending', 4 * 60000);
+  req('demo-12', 'access', 'room-nano', [], 'pending', 3.5 * 60000);
+  req('demo-13', 'access', 'room-nano', [], 'pending', 3 * 60000);
+  req('demo-14', 'access', 'room-nano', [], 'pending', 2 * 60000);
+  req('demo-3', 'access', 'room-nano', [], 'pending', 60000);
 
   // инструктаж по ТБ (10 вопросов, порог 8)
   req('demo-1', 'briefing', 'lab-00', [T, T, T, T, T, T, T, T, T, T], 'approved', 8 * day);
@@ -276,7 +290,7 @@ export function buildDemoData(now = Date.now()) {
   });
 
   const settings = {
-    access: 'approved', notifyMode: 'daily', notifyEmail: 'teacher@example.com',
+    access: 'approved', rooms: { organic: 'approved', polymer: 'approved', nano: 'approved' }, notifyMode: 'daily', notifyEmail: 'teacher@example.com',
     labs: {},
   };
   for (const lab of ['lab-00', 'lab-06-07', 'lab-08', 'lab-09', 'lab-10', 'lab-11', 'lab-12', 'lab-13', 'lab-14', 'lab-15']) {
@@ -285,7 +299,7 @@ export function buildDemoData(now = Date.now()) {
   settings.labs['lab-12'].hints = false;
   settings.labs['lab-15'].open = false;
   const codes = [
-    ...STUDENTS.map((s, i) => ({ code: s.code, group: s.group, createdAt: now - 12 * day + i * 60000, usedAt: now - 9 * day - 2 * h + i * 300000 })),
+    ...STUDENTS.map((s, i) => ({ code: s.code, group: s.group, createdAt: now - 12 * day + i * 60000, usedAt: s.id === 'demo-15' ? null : now - 9 * day - 2 * h + i * 300000 })),
     ...SPARE.map((c, i) => ({ code: c, group: 'Х-32', createdAt: now - 12 * day + (STUDENTS.length + i) * 60000, usedAt: null })),
   ];
   return { requests, reports, settings, codes };
@@ -294,6 +308,8 @@ export function buildDemoData(now = Date.now()) {
 /* ---------- «сервер» в памяти ---------- */
 
 const keyOf = (x) => x.deviceId;
+const ROOMS = ['organic', 'polymer', 'nano'];
+const roomOf = (lab) => { const s = String(lab || '').replace(/^room-/, ''); return !s ? 'organic' : ROOMS.includes(s) ? s : ''; };
 
 function matrix(requests, reports, access) {
   const map = new Map();
@@ -302,6 +318,7 @@ function matrix(requests, reports, access) {
     return map.get(keyOf(x));
   };
   for (const r of [...requests].sort((a, b) => a.createdAt - b.createdAt)) {
+    if (r.kind === 'access' && (roomOf(r.lab) !== 'organic' || !r.deviceId)) continue; // другие комнаты и одобрения «группой» — не в сводке органики
     const s = get(r);
     if (r.kind === 'access') { if (access === 'approved') s.access = r.status; continue; }
     const c = s.labs[r.lab] || (s.labs[r.lab] = { admission: null, score: null, total: null, grade: null, reports: 0 });
@@ -347,6 +364,26 @@ export function createDemoClient(now = Date.now()) {
       Object.assign(r, { status, comment: comment || '', decidedAt: Date.now() });
       return { id, status, decidedAt: r.decidedAt };
     },
+    decideMany: ({ ids, status }) => {
+      const done = [];
+      for (const r of db.requests) if ((ids || []).includes(r.id) && r.status === 'pending') { Object.assign(r, { status, comment: '', decidedAt: Date.now() }); done.push(r.id); }
+      return { ids: done, status, decidedAt: Date.now() };
+    },
+    grantRoom: ({ room, group }) => {
+      if (!ROOMS.includes(room) || !group) throw Object.assign(new Error('bad_request'), { code: 'bad_request' });
+      const codes = db.codes.filter((c) => c.group === group).map((c) => c.code);
+      if (!codes.length) throw Object.assign(new Error('not_found'), { code: 'not_found' });
+      let granted = 0, already = 0, denied = 0;
+      for (const code of codes) {
+        const last = db.requests.filter((r) => r.kind === 'access' && roomOf(r.lab) === room && r.name === code).sort((a, b) => b.createdAt - a.createdAt)[0];
+        if (last && last.status === 'approved') { already += 1; continue; }
+        if (last && last.status === 'denied') { denied += 1; continue; }
+        if (last) Object.assign(last, { status: 'approved', decidedAt: Date.now() });
+        else db.requests.push({ id: 'grant-' + room + '-' + code, createdAt: Date.now(), kind: 'access', lab: room === 'organic' ? '' : 'room-' + room, status: 'approved', name: code, group, deviceId: '', attempt: null, score: null, total: null, pass: null, lang: '', comment: '', decidedAt: Date.now(), startedAt: null, finishedAt: null, answers: [] });
+        granted += 1;
+      }
+      return { room, group, granted, already, denied };
+    },
     listReports: () => ({ reports: db.reports.map(strip).sort((a, b) => b.createdAt - a.createdAt) }),
     getReport: ({ id }) => {
       const r = db.reports.find((x) => x.id === id);
@@ -364,6 +401,8 @@ export function createDemoClient(now = Date.now()) {
     getSettings: () => clone(db.settings),
     setSettings: (s) => {
       if (s.access !== undefined) db.settings.access = s.access === 'approved' ? 'approved' : 'all';
+      if (s.rooms) { for (const room of ROOMS) if (s.rooms[room] !== undefined) db.settings.rooms[room] = s.rooms[room] === 'all' ? 'all' : 'approved'; db.settings.access = db.settings.rooms.organic; }
+      else db.settings.rooms.organic = db.settings.access;
       if (s.notifyMode !== undefined) db.settings.notifyMode = s.notifyMode;
       if (s.notifyEmail !== undefined) db.settings.notifyEmail = s.notifyEmail;
       for (const id in s.labs || {}) db.settings.labs[id] = { ...db.settings.labs[id], ...s.labs[id] };

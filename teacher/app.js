@@ -32,6 +32,7 @@ const st = {
   theme: ['auto', 'light', 'dark'].includes(ls.get(KEY.theme)) ? ls.get(KEY.theme) : 'auto',
   mode: 'login', token: '', tab: 'requests', loading: false, lastUpdate: 0,
   requests: [], reports: [], students: [], studentsAccess: 'all', settings: null, draft: null, dirty: false,
+  bulkBusy: false,
   f: { kind: '', status: 'pending', group: '', lab: '', grade: '', q: '', sgroup: '', lgroup: '', cgroup: '', cnew: '' },
   openAns: new Set(), changing: new Set(), drafts: {},
   report: null, reportData: null, gradeDraft: null,
@@ -81,6 +82,25 @@ function labName(id) {
   const l = labOf(id);
   return l ? labShort(id) + '. ' + tr(l.title) : id || '—';
 }
+/* ---------- комнаты сайта ---------- */
+const ROOMS = ['organic', 'polymer', 'nano'];
+/** Комната заявки на доступ: в поле lab — room-<комната>; пусто — органическая химия (так было до комнат). */
+const roomOf = (lab) => { const s = String(lab || '').replace(/^room-/, ''); return !s ? 'organic' : ROOMS.includes(s) ? s : ''; };
+const roomName = (room) => (S['room_' + room] ? t('room_' + room) : room || '—');
+const tv = (k, vars) => Object.entries(vars).reduce((s, [a, b]) => s.split('{' + a + '}').join(b), t(k));
+/** Кто ждёт доступа: по комнатам и группам. */
+function accessWaiting() {
+  const map = new Map();
+  for (const r of st.requests) {
+    if (r.kind !== 'access' || r.status !== 'pending') continue;
+    const room = roomOf(r.lab);
+    const key = room + '|' + (r.group || '');
+    if (!map.has(key)) map.set(key, { room, group: r.group || '', ids: [] });
+    map.get(key).ids.push(r.id);
+  }
+  return [...map.values()].sort((a, b) => ROOMS.indexOf(a.room) - ROOMS.indexOf(b.room) || String(a.group).localeCompare(String(b.group)));
+}
+
 function kindName(k) { return t(k === 'briefing' ? 'kindBriefing' : k === 'access' ? 'kindAccess' : 'kindAdmission'); }
 function statusName(r) {
   if (r.status === 'pending') return t('stPending');
@@ -223,7 +243,7 @@ function topBar(csvKind) {
 }
 
 const groupsOf = (list) => [...new Set(list.map((x) => x.group).filter(Boolean))].sort();
-const labsOf = (list) => [...new Set(list.map((x) => x.lab).filter(Boolean))].sort();
+const labsOf = (list) => [...new Set(list.filter((x) => x.kind !== 'access').map((x) => x.lab).filter(Boolean))].sort();
 const matchQ = (x) => {
   if (!st.f.q) return true;
   const q = st.f.q.toLowerCase().trim();
@@ -258,6 +278,8 @@ function viewRequests() {
   <div class="chips" role="group">${chip('status', 'pending', t('filterPending') + ' (' + nPend + ')')}${chip('status', '', t('filterAll'))}${chip('status', 'approved', t('stApproved'))}${chip('status', 'denied', t('stDenied'))}</div>
   <div class="chips" role="group">${chip('kind', '', t('all'))}${chip('kind', 'admission', t('kindAdmission'))}${chip('kind', 'briefing', t('kindBriefing'))}${chip('kind', 'access', t('kindAccess'))}</div>
   <div class="filters">${selectGroup(st.requests, 'group')}${selectLab(st.requests)}${searchBox()}</div>
+  ${accessWaiting().map((w) => `<div class="card pad waitbar"><div class="grow"><b>${esc(tv('waitTitle', { room: roomName(w.room) }))}</b><div class="small muted">${esc(w.group || '—')} · ${esc(tv('waitCount', { n: w.ids.length }))}</div></div>
+    <button class="b good" type="button" data-act="approveMany" data-room="${esc(w.room)}" data-group="${esc(w.group)}"${st.bulkBusy ? ' disabled' : ''}>✓ ${esc(tv('approveAll', { n: w.ids.length }))}</button></div>`).join('')}
   <div class="list">${list.length ? list.map(reqCard).join('') : `<div class="card empty">${esc(t('nothing'))}</div>`}</div>`;
 }
 
@@ -269,7 +291,7 @@ function reqCard(r) {
   const open = st.openAns.has(r.id);
   const autoDenied = r.status === 'denied' && !isAccess && !ok && !tr(r.comment);
   return `<article class="card req${r.status === 'pending' ? ' is-pending' : ''}" aria-label="${esc(whoText(r.name))}">
-    <div class="row">${badge(r)}<span class="badge kind">${esc(kindName(r.kind))}</span>${r.lab && !isAccess ? `<span class="small muted">${esc(labName(r.lab))}</span>` : ''}</div>
+    <div class="row">${badge(r)}<span class="badge kind">${esc(kindName(r.kind))}</span>${isAccess ? `<span class="small muted">«${esc(roomName(roomOf(r.lab)))}»</span>` : r.lab ? `<span class="small muted">${esc(labName(r.lab))}</span>` : ''}</div>
     <div class="who">${whoHtml(r.name)} <span class="muted grp">${esc(r.group || '—')}</span></div>
     <div class="meta">
       ${isAccess ? '' : `<span>${esc(t('score'))}: <span class="score ${ok ? 'ok' : 'low'}">${esc(r.score)} / ${esc(r.total)}</span> (${esc(t('passMark'))} ${esc(r.pass)}) <span aria-hidden="true">${ok ? '✓' : '✕'}</span> ${esc(ok ? t('atPass') : t('belowPass'))}</span>`}
@@ -708,11 +730,19 @@ function viewSettings() {
   <div class="sets">
     <section class="card pad">
       <h2>${esc(t('siteAccess'))}</h2>
-      <div class="seg" role="group" aria-label="${esc(t('siteAccess'))}">
-        <button class="b${d.access !== 'approved' ? ' on' : ''}" type="button" data-act="access" data-v="all" aria-pressed="${d.access !== 'approved'}">${esc(t('accessAll'))}</button>
-        <button class="b${d.access === 'approved' ? ' on' : ''}" type="button" data-act="access" data-v="approved" aria-pressed="${d.access === 'approved'}">${esc(t('accessApproved'))}</button>
-      </div>
+      <div class="labset">${(d.rooms ? ROOMS : ['organic']).map((room) => { const mode = d.rooms ? d.rooms[room] : d.access; return `<div class="labrow"><div class="nm">${esc(roomName(room))}</div>
+        <div class="seg" role="group" aria-label="${esc(roomName(room))}">
+          <button class="b${mode !== 'approved' ? ' on' : ''}" type="button" data-act="room" data-room="${room}" data-v="all" aria-pressed="${mode !== 'approved'}">${esc(t('accessAll'))}</button>
+          <button class="b${mode === 'approved' ? ' on' : ''}" type="button" data-act="room" data-room="${room}" data-v="approved" aria-pressed="${mode === 'approved'}">${esc(t('accessApproved'))}</button>
+        </div></div>`; }).join('')}</div>
       <p class="small muted">${esc(t('accessNote'))}</p>
+      ${d.rooms ? `<h3 style="margin:18px 0 4px">${esc(t('grantTitle'))}</h3>
+      <p class="small muted" style="margin-top:0">${esc(t('grantNote'))}</p>
+      ${grantGroups().length ? `<div class="filters" style="align-items:end;margin-bottom:0">
+        <label class="f">${esc(t('roomWord'))}<select data-f="groom">${ROOMS.map((room) => `<option value="${room}"${(st.f.groom || 'nano') === room ? ' selected' : ''}>${esc(roomName(room))}</option>`).join('')}</select></label>
+        <label class="f">${esc(t('group'))}<select data-f="ggroup"><option value="">${esc(t('chooseGroup'))}</option>${grantGroups().map((g) => `<option${st.f.ggroup === g ? ' selected' : ''}>${esc(g)}</option>`).join('')}</select></label>
+        <button class="b" type="button" data-act="grant"${st.f.ggroup && !st.bulkBusy ? '' : ' disabled'}>✓ ${esc(t('grantBtn'))}</button>
+      </div>` : `<p class="small muted">${esc(t('grantNoGroups'))}</p>`}` : `<p class="small muted">${esc(t('roomsOld'))}</p>`}
     </section>
     <section class="card pad">
       <h2>${esc(t('labSettings'))}</h2>
@@ -732,6 +762,9 @@ function viewSettings() {
     <div class="savebar"><span class="small ${st.dirty ? '' : 'muted'} grow">${st.dirty ? '● ' + esc(t('unsaved')) : ''}</span><button class="b pri" type="button" data-act="saveSettings"${st.dirty ? '' : ' disabled'}>${esc(t('saveSettings'))}</button></div>
   </div>`;
 }
+
+/** Группы, для которых выданы коды (для «Одобрить группу заранее»). */
+const grantGroups = () => [...new Set((st.codes || []).map((c) => c.group).filter(Boolean))].sort();
 
 function shortUrl(u) {
   if (!u) return '—';
@@ -778,7 +811,7 @@ async function loadAll(silent = false) {
     st.reports = rp.reports || [];
     st.students = sd.students || [];
     st.studentsAccess = sd.access || se.access || 'all';
-    st.settings = { access: se.access || 'all', notifyMode: se.notifyMode || 'off', notifyEmail: se.notifyEmail || '', labs: se.labs || {} };
+    st.settings = { access: se.access || 'all', rooms: se.rooms || null, notifyMode: se.notifyMode || 'off', notifyEmail: se.notifyEmail || '', labs: se.labs || {} };
     if (!st.dirty) st.draft = JSON.parse(JSON.stringify(st.settings));
     st.lastUpdate = Date.now();
   } catch (e) {
@@ -902,10 +935,51 @@ async function saveGrade() {
   }
 }
 
+/** Одобрить всех, кто ждёт доступа в комнату (из одной группы), одним действием. */
+async function approveMany(room, group) {
+  const w = accessWaiting().find((x) => x.room === room && x.group === group);
+  if (!w || st.bulkBusy) return;
+  st.bulkBusy = true; render();
+  let done = [];
+  try {
+    try {
+      done = (await client.call('decideMany', { ids: w.ids, status: 'approved' })).ids || [];
+    } catch (e) {
+      if (!e || e.code !== 'bad_action') throw e;
+      for (const id of w.ids) { await client.call('decide', { id, status: 'approved', comment: '' }); done.push(id); } // сервер прежней версии — по одной
+    }
+    const now = Date.now();
+    for (const r of st.requests) if (done.includes(r.id)) Object.assign(r, { status: 'approved', decidedAt: now });
+    toast('✓ ' + tv('approvedN', { n: done.length }) + ' · «' + roomName(room) + '»' + (group ? ' · ' + group : ''));
+  } catch (e) {
+    if (!handleAuth(e)) toast(errText(e), true);
+  }
+  st.bulkBusy = false;
+  render();
+  loadAll(true);
+}
+
+/** Одобрить доступ в комнату всей группе заранее. */
+async function grantGroup() {
+  const room = st.f.groom || 'nano';
+  const group = st.f.ggroup;
+  if (!group || st.bulkBusy) return;
+  st.bulkBusy = true; render();
+  try {
+    const res = await client.call('grantRoom', { room, group });
+    toast('✓ «' + roomName(room) + '» · ' + group + '. ' + tv('grantDone', { n: res.granted || 0, a: res.already || 0, d: res.denied || 0 }));
+  } catch (e) {
+    if (!handleAuth(e)) toast(errText(e), true);
+  }
+  st.bulkBusy = false;
+  render();
+  loadAll(true);
+}
+
 async function saveSettings() {
   try {
     const res = await client.call('setSettings', st.draft);
-    st.settings = { access: res.access, notifyMode: res.notifyMode, notifyEmail: res.notifyEmail, labs: res.labs };
+    st.settings = { access: res.access, rooms: res.rooms || null, notifyMode: res.notifyMode, notifyEmail: res.notifyEmail, labs: res.labs };
     st.draft = JSON.parse(JSON.stringify(st.settings));
     st.dirty = false;
     toast('✓ ' + t('saved') + (res.warning ? '. ' + res.warning : ''));
@@ -928,7 +1002,7 @@ function download(name, text) {
 
 /** CSV собирается здесь, в браузере: ФИО из списка на этом компьютере попадают только в скачанный файл. */
 function exportCsv(kind) {
-  const f = { t, tr, lang: st.lang, labName, labShort, kindName, statusName, accessName };
+  const f = { t, tr, lang: st.lang, labName: (id) => (/^room-/.test(String(id)) ? roomName(roomOf(id)) : labName(id)), labShort, kindName, statusName, accessName, roomName: (r) => roomName(roomOf(r.lab)) };
   const day = new Date().toISOString().slice(0, 10);
   const named = (list) => list.map((x) => ({ ...x, name: whoText(x.name) }));
   if (kind === 'requests') download(`vlab-requests-${day}.csv`, requestsCsv(named(filteredRequests()), f));
@@ -974,6 +1048,14 @@ document.addEventListener('click', (ev) => {
       exportCsv(v); break;
     case 'access':
       st.draft.access = v; st.dirty = true; render(); break;
+    case 'room':
+      if (st.draft.rooms) st.draft.rooms[el.dataset.room] = v;
+      if (el.dataset.room === 'organic') st.draft.access = v; // органика — прежняя настройка «доступ к сайту»
+      st.dirty = true; render(); break;
+    case 'approveMany':
+      approveMany(el.dataset.room, el.dataset.group); break;
+    case 'grant':
+      grantGroup(); break;
     case 'saveSettings':
       saveSettings(); break;
     case 'migrate':

@@ -195,8 +195,11 @@ async function localGetSettings() {
   return { labs: {} };
 }
 
+/** Лаборатория — комната органической химии: доступ и заявка относятся к ней (у других комнат — свои заявки). */
+const ROOM = 'organic';
+
 /**
- * Доступ к сайту целиком. Преподаватель в панели выбирает: «всем» или «только одобренным студентам».
+ * Доступ в комнату. Преподаватель в панели выбирает: «всем» или «только одобренным студентам».
  * @returns {Promise<{status: 'open'|'approved'|'pending'|'denied'|'none', comment: string}>}
  *   open — доступ открыт всем; none — студент ещё не подавал заявку.
  *   При 'pending' | 'denied' | 'none' сайт показывает только экран заявки на доступ.
@@ -206,7 +209,7 @@ async function localGetAccess() {
 }
 
 /**
- * Заявка на доступ к сайту (ФИО и группа берутся из профиля студента).
+ * Заявка на доступ в комнату (код и группа берутся из профиля студента).
  * @returns {Promise<{ok: boolean, status: 'open'|'approved'|'pending'|'denied'}>}
  */
 async function localRequestAccess() {
@@ -470,7 +473,7 @@ async function netGetSettings() {
 async function netGetAccess() {
   if (queuedFor((x) => x.action === 'requestAccess')) return { status: 'pending', comment: '' };
   try {
-    const res = await call('getAccess', { student: getStudent() });
+    const res = await call('getAccess', { student: getStudent(), room: ROOM });
     const out = { status: res.status || 'open', comment: res.comment || '' };
     write(NK.access, { ...out, at: Date.now() });
     return out;
@@ -487,7 +490,7 @@ async function netRequestAccess() {
     const e = new ApiError('no_profile');
     return { ok: false, status: 'none', error: e.code, message: e.message, text: e.text };
   }
-  const data = { clientId: uid(), student };
+  const data = { clientId: uid(), student, room: ROOM };
   try {
     const res = await call('requestAccess', data);
     afterSent('requestAccess', data, res);

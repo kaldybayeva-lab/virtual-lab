@@ -27,6 +27,8 @@ function applyTheme() {
 }
 if (window.matchMedia) { try { window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme); } catch (e) { /* старый браузер */ } }
 let st = null;                 // состояние с сервера: команда, препарат, ответы команды
+let gate = null;               // нет доступа в комнату: {status: 'none' | 'pending' | 'denied', comment}
+let gateTick = 0;
 let busy = false;
 let loadErr = null;
 const drafts = {};             // ключ → значение, которое ещё не подтвердил сервер
@@ -72,15 +74,29 @@ function toast(msg) {
   document.body.append(el); setTimeout(() => el.remove(), 4200);
 }
 
-async function load(quiet) {
-  if (!api.me()) { st = null; return; }
+/** light — не уточнять статус заявки (пока ждём одобрения, хватает дешёвого запроса состояния). */
+async function load(quiet, light) {
+  if (!api.me()) { st = null; gate = null; return; }
   if (!quiet) { busy = true; render(); }
-  try { st = await api.state(WEEK); loadErr = null; }
+  try { st = await api.state(WEEK); loadErr = null; gate = null; }
   catch (e) {
-    if (e.code === 'bad_code') { api.logout(); st = null; loadErr = null; }
-    else if (!quiet || !st) loadErr = e;
+    if (e.code === 'bad_code') { api.logout(); st = null; gate = null; loadErr = null; }
+    else if (e.code === 'no_access') { st = null; loadErr = null; if (!light || !gate) await loadGate(); }
+    else if (!quiet || (!st && !gate)) loadErr = e;
   }
   busy = false;
+}
+/** Комната закрыта: что с заявкой. «Одобрено», а сервер ещё не пускает — значит, вот-вот пустит: ждём. */
+async function loadGate() {
+  let a;
+  try { a = await api.access(); } catch (e) { a = gate || { status: 'none', comment: '' }; }
+  gate = ['open', 'approved'].includes(a.status) ? { status: 'pending', comment: '' } : { status: a.status, comment: a.comment || '' };
+}
+async function askAccess() {
+  try {
+    const r = await api.requestAccess(lang);
+    if (['open', 'approved'].includes(r.status)) await load(true); else gate = { status: r.status || 'pending', comment: '' };
+  } catch (e) { toast(errText(e)); }
 }
 
 function queueSave(id, v, now) {
@@ -103,6 +119,7 @@ async function flush() {
     update();
   } catch (e) {
     pending = { ...batch, ...pending }; ls.set('vlab_nano_pending', pending);
+    if (e.code === 'no_access') { saveState = 'error'; await load(true); render(); return; } // доступ закрыли: ответы останутся в браузере
     if (e.transient) { saveState = 'error'; saveTimer = setTimeout(flush, 8000); } else { saveState = 'idle'; pending = {}; ls.set('vlab_nano_pending', pending); toast(errText(e)); }
   }
   paintSave();
@@ -141,7 +158,7 @@ function topbar() {
 }
 function footer() {
   const a = CONFIG.AUTHOR_SHORT || CONFIG.AUTHOR || {};
-  return `<footer class="foot"><span>© ${esc(a[lang] || a.ru || '')}, ${new Date().getFullYear()} · ${esc(t('rights'))}</span><span>${api.trial ? esc(t('trialBadge')) + ' · ' : ''}v${esc(CONFIG.APP_VERSION || '')} · <a href="#/teacher">${esc(t('tTitle'))}</a></span></footer>`;
+  return `<footer class="foot"><span>© ${esc(a[lang] || a.ru || '')}, ${new Date().getFullYear()} · ${esc(t('rights'))}</span><span>${api.trial ? esc(t('trialBadge')) + (CONFIG.BACKEND_URL ? ` (<a href="index.html#/teacher">${esc(t('trialExit'))}</a>)` : '') + ' · ' : ''}v${esc(CONFIG.APP_VERSION || '')} · <a href="#/teacher">${esc(t('tTitle'))}</a></span></footer>`;
 }
 
 /* ---------- части страницы, которые обновляются без перерисовки видео ---------- */
@@ -169,7 +186,8 @@ function render() {
   let body;
   if (r.name === 'teacher') body = pageTeacher();
   else if (!api.me()) body = pageLogin();
-  else if (busy && !st) body = `<p class="boot">${esc(t('loading'))}</p>`;
+  else if (busy && !st && !gate) body = `<p class="boot">${esc(t('loading'))}</p>`;
+  else if (gate) body = pageGate();
   else if (!st) body = `<div class="panel"><div class="note err">${esc(errText(loadErr) || t('loading'))}</div><p style="margin-top:14px"><button class="btn" data-act="reload">${esc(t('retry'))}</button></p></div>`;
   else if (!st.team) body = pageTeam();
   else if (r.name === 'lesson') body = pageLesson(r.n);
@@ -177,7 +195,7 @@ function render() {
   app.innerHTML = topbar() + `<main id="main">${body}</main>` + footer();
   update();
   const key = viewKey();
-  particles.shape(key === 'login' || key === 'team' ? 'cloud' : key === 'teacher' ? 'wave' : key === 'l1' ? 'dendrimer' : key === 'l2' ? 'capsule' : key === 'l3' ? 'chain' : 'micelle');
+  particles.shape(key === 'login' || key === 'team' || key === 'gate' ? 'cloud' : key === 'teacher' ? 'wave' : key === 'l1' ? 'dendrimer' : key === 'l2' ? 'capsule' : key === 'l3' ? 'chain' : 'micelle');
   if (key !== shownKey) { reveal(shownKey, key); shownKey = key; if (r.name === 'lesson') window.scrollTo(0, 0); }
 }
 /** Какая страница сейчас показана (для переходов): login, team, home, l1…l3, teacher. */
@@ -185,6 +203,7 @@ function viewKey() {
   const r = route();
   if (r.name === 'teacher') return 'teacher';
   if (!api.me()) return 'login';
+  if (gate) return 'gate';
   if (!st) return 'wait';
   if (!st.team) return 'team';
   return r.name === 'lesson' ? 'l' + r.n : 'home';
@@ -234,6 +253,17 @@ function pageLogin() {
 }
 let loginError = '';
 DYN.loginErr = () => (loginError ? `<div class="note err" role="alert">${esc(loginError)}</div>` : '');
+
+/* ---------- доступ в комнату ---------- */
+function pageGate() {
+  const head = `<div class="phead"><div class="eyebrow">${esc(t('practice'))}</div><h1>${esc(t('roomTitle'))}</h1><p class="lead">${esc(t('gateLead'))}</p></div>`;
+  const back = `<p class="small mut" style="margin:18px 0 0">${esc(t('gateOther'))} <a href="../index.html#rooms">${esc(t('gateBack'))}</a></p>`;
+  if (gate.status === 'pending') return head + `<div class="panel hi gate" style="max-width:560px"><h2><span class="pulse" aria-hidden="true"></span>${esc(t('gateSent'))}</h2><p class="mut" role="status">${esc(t('gateWait'))}</p>
+    <p class="row" style="margin-top:16px"><button class="btn" type="button" data-act="gateCheck">${esc(t('gateCheck'))}</button>${api.trial ? `<button class="btn pri" type="button" data-act="gateTrial">${esc(t('gateTrial'))}</button>` : ''}</p>
+    ${api.trial ? `<div class="note">${esc(t('gateTrialNote'))}</div>` : ''}${back}</div>`;
+  return head + `<div class="panel hi gate" style="max-width:560px">${gate.status === 'denied' ? `<div class="note err" role="alert">${esc(t('gateDenied'))}${gate.comment ? ': ' + esc(gate.comment) : ''}</div>` : ''}<h2>${esc(t('gateNeed'))}</h2><p class="mut">${esc(t('gateText'))}</p>
+    <p class="row" style="margin-top:16px"><button class="btn pri" type="button" data-act="gateAsk">${esc(t(gate.status === 'denied' ? 'gateAgain' : 'gateAsk'))} ${ICON.arrow}</button></p>${back}</div>`;
+}
 
 /* ---------- выбор команды ---------- */
 function pageTeam() {
@@ -404,9 +434,9 @@ DYN.l3 = () => {
 let tErr = '';
 function pageTeacher() {
   const head = `<div class="phead"><div class="eyebrow">${esc(t('roomShort'))}</div><h1>${esc(t('tTitle'))}</h1></div>`;
-  if (api.trial) return head + `<div class="panel"><div class="note">${esc(t('tTrial'))}</div></div>`;
+  if (api.trial) return head + `<div class="panel"><div class="note">${esc(t('tTrial'))}</div>${CONFIG.BACKEND_URL ? `<p style="margin-top:14px"><a href="index.html#/teacher">${esc(t('trialExit'))}</a></p>` : ''}</div>`;
   if (!api.teacherToken()) return head + `<form class="panel hi" data-form="tlogin" style="max-width:460px"><p class="mut">${esc(t('tNote'))}</p><label class="f" for="tl">${esc(t('tLogin'))}</label><input id="tl" type="text" autocomplete="username" required><label class="f" for="tp">${esc(t('tPass'))}</label><input id="tp" type="password" autocomplete="current-password" required>${tErr ? `<div class="note err" role="alert">${esc(tErr)}</div>` : ''}<p style="margin-top:16px"><button class="btn pri" type="submit">${esc(t('loginBtn'))}</button></p></form>`;
-  return head + `<p class="row"><button class="btn sm" type="button" data-act="tRefresh">${esc(t('refresh'))}</button><button class="linkbtn" type="button" data-act="tLogout">${esc(t('logout'))}</button><span class="small mut grow">${esc(t('tHint'))}</span></p><div data-dyn="teacher"></div>`;
+  return head + `<p class="row"><button class="btn sm" type="button" data-act="tRefresh">${esc(t('refresh'))}</button><button class="linkbtn" type="button" data-act="tLogout">${esc(t('logout'))}</button><span class="small mut grow">${esc(t('tHint'))}</span></p><p class="small"><a href="index.html?demo#/">${esc(t('tAsStudent'))}</a></p><div data-dyn="teacher"></div>`;
 }
 DYN.teacher = () => {
   if (tErr) return `<div class="note err">${esc(tErr)}</div>`;
@@ -445,10 +475,13 @@ async function tDo(action, data) { try { await api.teacher(action, data); await 
 async function act(a, v, el) {
   if (a === 'lang') { lang = v; ls.set('vlab_lang', lang); render(); return; }
   if (a === 'theme') { const th = ls.get('vlab_theme', 'auto'); ls.set('vlab_theme', THEMES[(THEMES.indexOf(th) + 1) % 3] || 'auto'); applyTheme(); render(); return; }
-  if (a === 'logout') { await flush(); api.logout(); st = null; location.hash = '#/'; render(); return; }
+  if (a === 'logout') { await flush(); api.logout(); st = null; gate = null; location.hash = '#/'; render(); return; }
+  if (a === 'gateAsk') { el.disabled = true; await askAccess(); render(); return; }
+  if (a === 'gateCheck') { el.disabled = true; await load(true); if (gate && gate.status === 'pending') toast(t('gateStill')); render(); return; }
+  if (a === 'gateTrial') { api.trialApprove(); await load(true); render(); return; }
   if (a === 'reload') { await load(); render(); return; }
   if (a === 'demo') { const d = '7' + String(Math.floor(Math.random() * 1e6)).padStart(6, '0'); await doLogin(d + luhnDigit(d)); return; }
-  if (a === 'join') { try { st = await api.join(+v, WEEK); } catch (e) { toast(errText(e)); await load(true); } render(); return; }
+  if (a === 'join') { try { st = await api.join(+v, WEEK); } catch (e) { if (e.code !== 'no_access') toast(errText(e)); await load(true); } render(); return; }
   if (a === 'changeTeam') { st = { ...st, team: null }; render(); return; }
   if (a === 'quiz') { const inp = document.querySelector('[data-quiz="q1"]'); quiz.q1 = inp.value; quiz.q1tried = true; quiz.q1ok = Number(String(inp.value).replace(/\s/g, '')) === 800; ls.set('vlab_nano_quiz', quiz); update(); return; }
   if (a === 'q2') { quiz.q2 = v; ls.set('vlab_nano_quiz', quiz); update(); return; }
@@ -464,7 +497,8 @@ async function act(a, v, el) {
 }
 async function doLogin(raw) {
   loginError = '';
-  try { await api.login(raw); await load(); render(); } catch (e) { loginError = errText(e); update(); }
+  // Код введён в этой комнате — значит, студент хочет именно сюда: заявка уходит сразу.
+  try { await api.login(raw); await load(); if (gate && gate.status === 'none') await askAccess(); render(); } catch (e) { loginError = errText(e); update(); }
 }
 
 app.addEventListener('click', (e) => { const b = e.target.closest('[data-act]'); if (b && !b.disabled) act(b.dataset.act, b.dataset.v, b); });
@@ -506,12 +540,20 @@ window.addEventListener('hashchange', () => { navRender(); if (route().name === 
 window.addEventListener('beforeunload', () => { if (Object.keys(pending).length) flush(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
 async function poll() {
+  if (gate) return;
   if (document.hidden || !st || !st.team || route().name === 'teacher' || saveState === 'saving') return;
   const before = JSON.stringify([st.work, st.size, st.index, st.drug, st.teams]);
   await load(true);
   if (st && JSON.stringify([st.work, st.size, st.index, st.drug, st.teams]) !== before) { if (route().name === 'home') render(); else update(); }
 }
 setInterval(poll, 25000);
+/** Ждём одобрения: раз в 8 с пробуем войти; раз в полминуты уточняем, не отклонена ли заявка. */
+setInterval(async () => {
+  if (!gate || gate.status !== 'pending' || document.hidden || route().name === 'teacher') return;
+  gateTick += 1;
+  await load(true, gateTick % 4 !== 0);
+  if (!gate || gate.status !== 'pending') { render(); if (st && st.team && Object.keys(pending).length) { Object.assign(drafts, pending); flush(); } }
+}, 8000);
 
 (async function boot() {
   applyTheme();

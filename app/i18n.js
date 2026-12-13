@@ -356,8 +356,8 @@ export const UI = {
   reportSubmitHint: L('Ответьте на задание и нажмите «Сдать протокол» — он уйдёт преподавателю.', 'Тапсырмаға жауап беріп, «Хаттаманы тапсыру» батырмасын басыңыз — ол оқытушыға жіберіледі.', 'Answer the assignment and press “Submit the report” — it will be sent to the instructor.'),
 
   /* доступ к сайту */
-  accessTitle: L('Заявка на доступ к сайту', 'Сайтқа кіруге өтінім', 'Request access to the site'),
-  accessText: L('Преподаватель открыл сайт только для одобренных студентов. Введите код студента, который он выдал, и отправьте заявку.', 'Оқытушы сайтты тек мақұлданған студенттерге ашты. Оқытушы берген студент кодын енгізіп, өтінім жіберіңіз.', 'The instructor has opened the site only to approved students. Enter the student code you were given and send a request.'),
+  accessTitle: L('Заявка на доступ в комнату', 'Бөлмеге кіруге өтінім', 'Request access to the room'),
+  accessText: L('Эта комната открыта только студентам, которых одобрил преподаватель. Введите код студента, который он выдал, и отправьте заявку.', 'Бұл бөлме тек оқытушы мақұлдаған студенттерге ашық. Оқытушы берген студент кодын енгізіп, өтінім жіберіңіз.', 'This room is open only to students approved by the instructor. Enter the student code you were given and send a request.'),
   accessSend: L('Отправить', 'Жіберу', 'Send'),
   accessPending: L('Заявка отправлена. Дождитесь одобрения преподавателя — страница обновится сама.', 'Өтінім жіберілді. Оқытушының мақұлдауын күтіңіз — бет өзі жаңарады.', 'Request sent. Wait for the instructor’s approval — the page will update by itself.'),
   accessDenied: L('Заявка отклонена', 'Өтінім қабылданбады', 'Request declined'),

@@ -192,8 +192,10 @@ async function doRender() {
   let access = { status: 'open' };
   try { access = (await api.getAccess()) || access; } catch (e) { /* без связи — пускаем */ }
   if (['pending', 'denied', 'none'].includes(access.status)) {
-    await accessPage(root, env, access, () => render());
-    const id = setInterval(async () => { const a = await api.getAccess(); if (a.status !== access.status) { clearInterval(id); render(); } }, 30000);
+    // Свежий ответ сервера, а не запомненный: иначе одобрение видно только через минуту.
+    const ask = () => { if (api.resetCache) api.resetCache(); return api.getAccess(); };
+    await accessPage(root, env, access, async () => { await ask().catch(() => {}); render(); });
+    const id = setInterval(async () => { if (document.hidden) return; const a = await ask(); if (a.status !== access.status) { clearInterval(id); render(); } }, access.status === 'pending' ? 15000 : 30000);
     page = { destroy: () => clearInterval(id) };
     return;
   }

@@ -38,7 +38,7 @@ export function csvNum(x, lang) {
 export function requestsCsv(list, f) {
   const head = [f.t('received'), f.t('student'), f.t('group'), f.t('colKind'), f.t('lab'), f.t('score'), f.t('colOf'), f.t('passMark'), f.t('attempt'), f.t('colStatus'), f.t('comment'), f.t('decidedAt'), f.t('langOfWork')];
   const rows = list.map((r) => [
-    csvDate(r.createdAt), f.tr(r.name), r.group, f.kindName(r.kind), r.lab ? f.labName(r.lab) : '',
+    csvDate(r.createdAt), f.tr(r.name), r.group, f.kindName(r.kind), r.kind === 'access' && f.roomName ? f.roomName(r) : r.lab ? f.labName(r.lab) : '',
     r.kind === 'access' ? '' : r.score, r.kind === 'access' ? '' : r.total, r.kind === 'access' ? '' : r.pass,
     r.attempt ?? '', f.statusName(r), f.tr(r.comment || ''), csvDate(r.decidedAt), r.lang || '',
   ]);

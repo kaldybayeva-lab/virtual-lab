@@ -1,15 +1,21 @@
 /**
  * Комната «Нано»: связь с сервером преподавателя (backend/Code.gs, действия nano*).
  * Профиль студента общий с лабораторией (ключ vlab_api_student): вошёл по коду там — вошёл и здесь.
- * Пробный режим (в config.js нет BACKEND_URL или в адресе ?demo): всё хранится только в этом браузере,
- * команда — из четырёх человек, остальные трое «молчат».
+ * Доступ в комнату — отдельная заявка преподавателю (getAccess / requestAccess, room: 'nano'): пока он её
+ * не одобрит, сервер на действия комнаты отвечает no_access.
+ * Пробный режим (в config.js нет BACKEND_URL; на сайте с сервером — ?demo в адресе, только после входа
+ * преподавателя в «Вид преподавателя»): всё хранится только в этом браузере, команда — из четырёх человек,
+ * остальные трое «молчат», заявку «одобряет» кнопка на странице.
  */
 import { CONFIG } from '../config.js';
 import { normalizeCode } from '../app/code.js';
 
 const SK = 'vlab_api_student';
 const TK = 'vlab_nano_trial';
-export const trial = !CONFIG.BACKEND_URL || new URLSearchParams(location.search).has('demo');
+const ROOM = 'nano';
+const TOK = 'vlab_teacher_token'; // тот же ключ, что у панели преподавателя (в пределах вкладки)
+export function teacherToken() { try { const t = JSON.parse(sessionStorage.getItem(TOK) || 'null'); return t && t.token && t.exp > Date.now() ? t.token : ''; } catch (e) { return ''; } }
+export const trial = !CONFIG.BACKEND_URL || (new URLSearchParams(location.search).has('demo') && !!teacherToken());
 
 function read(key, fallback) { try { const raw = localStorage.getItem(key); return raw == null ? fallback : JSON.parse(raw); } catch (e) { return fallback; } }
 function write(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* нет хранилища */ } }
@@ -35,6 +41,7 @@ const ERR = {
   network: { kk: 'Оқытушы серверімен байланыс жоқ. Интернетті тексеріп, қайталаңыз.', ru: 'Нет связи с сервером преподавателя. Проверьте интернет и повторите.' },
   timeout: { kk: 'Сервер уақытында жауап бермеді. Қайталап көріңіз.', ru: 'Сервер не ответил вовремя. Попробуйте ещё раз.' },
   busy: { kk: 'Сервер бос емес, сәлден соң қайталаңыз.', ru: 'Сервер занят, повторите чуть позже.' },
+  no_access: { kk: 'Бұл бөлмеге кіруге рұқсат жоқ. Өтінім жіберіп, оқытушының мақұлдауын күтіңіз.', ru: 'Нет доступа в эту комнату. Отправьте заявку и дождитесь одобрения преподавателя.' },
   old_server: { kk: 'Бұл бөлме серверде әлі қосылмаған. Оқытушыға айтыңыз.', ru: 'Эта комната ещё не включена на сервере. Сообщите преподавателю.' },
   nano_full: { kk: 'Бұл командада орын жоқ (6 адам).', ru: 'В этой команде уже нет мест (6 человек).' },
   nano_locked: { kk: 'Сіз жауап сақтап қойдыңыз, сондықтан команданы тек оқытушы ауыстыра алады.', ru: 'Вы уже сохранили ответы, поэтому перевести в другую команду может только преподаватель.' },
@@ -72,6 +79,7 @@ const T = {
   get() { return read(TK, null) || { team: null, drug: '', work: {} }; },
   state(week) {
     const t = T.get();
+    if (t.access !== 'approved') throw new NanoError('no_access');
     const w = (week && t.work[week]) || { items: {}, submitted: {} };
     const m = me() || { code: '', group: '' };
     return { ok: true, trial: true, code: m.code, group: m.group, team: t.team, teams: [{ team: 1, size: 4, drug: 'doxorubicin' }, { team: 2, size: 5, drug: '' }].concat(t.team > 2 ? [{ team: t.team, size: 4, drug: t.drug }] : []),
@@ -112,6 +120,20 @@ export async function login(raw) {
   write(SK, { deviceId: s.deviceId, name: code, group, names: [] });
   return { code, group };
 }
+/** Доступ в комнату: {status: 'open' | 'approved' | 'none' | 'pending' | 'denied', comment}. */
+export async function access() {
+  if (trial) return { status: T.get().access || 'none', comment: '' };
+  const r = await call('getAccess', { student: student(), room: ROOM });
+  return { status: r.status || 'open', comment: r.comment || '' };
+}
+/** Заявка преподавателю на доступ в комнату. */
+export async function requestAccess(lang) {
+  if (trial) { const t = T.get(); if (t.access !== 'approved') t.access = 'pending'; write(TK, t); return { status: t.access }; }
+  const r = await call('requestAccess', { student: student(), room: ROOM, clientId: uid(), lang });
+  return { status: r.status || 'pending' };
+}
+/** Пробный режим: «преподаватель одобрил». */
+export function trialApprove() { const t = T.get(); t.access = 'approved'; write(TK, t); }
 export async function state(week) { return trial ? T.state(week) : call('nanoState', { student: student(), week }); }
 export async function join(team, week) { if (trial) { T.join(team); return T.state(week); } return call('nanoJoin', { student: student(), team, week }); }
 export async function setDrug(drug, week) { if (trial) { T.drug(drug); return T.state(week); } return call('nanoDrug', { student: student(), drug, week }); }
@@ -119,8 +141,6 @@ export async function save(week, items) { if (trial) { const r = T.save(week, it
 export async function submit(week, lesson) { if (trial) { T.submit(week, lesson); return T.state(week); } return call('nanoSubmit', { student: student(), week, lesson }); }
 
 /* ---------- преподаватель ---------- */
-const TOK = 'vlab_teacher_token'; // тот же ключ, что у панели преподавателя (в пределах вкладки)
-export function teacherToken() { try { const t = JSON.parse(sessionStorage.getItem(TOK) || 'null'); return t && t.token && t.exp > Date.now() ? t.token : ''; } catch (e) { return ''; } }
 export async function teacherLogin(login_, password) {
   const res = await call('login', { login: login_, password });
   try { sessionStorage.setItem(TOK, JSON.stringify({ token: res.token, exp: res.expiresAt || Date.now() + 12 * 3600 * 1000 })); } catch (e) { /* нет хранилища */ }

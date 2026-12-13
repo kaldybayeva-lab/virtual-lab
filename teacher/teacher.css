@@ -217,3 +217,7 @@ table.mx td .gnum{font-size:18px}
 
 /* группа после имени — отдельной плашкой */
 .who .grp{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:6px;background:var(--soft);font-size:.88em;font-weight:500}
+
+/* Заявки на доступ в комнату: одобрить всех сразу */
+.waitbar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-bottom:12px;border-color:var(--accent)}
+.waitbar .grow{flex:1 1 220px;min-width:0}
