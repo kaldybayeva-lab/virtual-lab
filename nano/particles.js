@@ -1,5 +1,5 @@
 // Облако частиц рядом с заголовком страницы. При переходе между страницами частицы плавно
-// перестраиваются из одной фигуры в другую: липосома → решётка → молекула → ракета.
+// перестраиваются из одной фигуры в другую: мицелла → дендример → капсула → цепь полимера.
 // Без библиотек: обычный canvas 2D. При «уменьшении движения» фигура рисуется один раз, без анимации.
 
 const TAU = Math.PI * 2;
@@ -10,62 +10,71 @@ const R = Math.random;
 const gauss = () => (R() + R() + R() - 1.5) / 1.5;
 function onSphere(i, n, r) { const y = 1 - (2 * (i + 0.5)) / n; const q = Math.sqrt(1 - y * y); const a = i * 2.39996323; return [Math.cos(a) * q * r, y * r, Math.sin(a) * q * r]; }
 
+const norm = (v) => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+/** Два единичных вектора, перпендикулярных d. */
+function perp(d) { const u = norm(cross(d, Math.abs(d[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0])); return [u, cross(d, u)]; }
+const mix = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t];
+const near = (c, r) => [c[0] + gauss() * r, c[1] + gauss() * r, c[2] + gauss() * r];
+const inBall = (r) => { const k = Math.cbrt(R()) * r, u = R() * 2 - 1, a = R() * TAU, q = Math.sqrt(1 - u * u); return [k * q * Math.cos(a), k * u, k * q * Math.sin(a)]; };
+
+// Фигуры — из названия дисциплины: «нано» (наночастицы, дендример), «полимерные» (мицелла, цепь полимера),
+// «лекарственные формы» (капсула с гранулами).
 const SHAPES = {
-  // рассеянные наночастицы
-  cloud: (n) => ({ mode: 'spin', p: fill(n, () => { const r = Math.cbrt(R()) * 0.95, u = R() * 2 - 1, a = R() * TAU, q = Math.sqrt(1 - u * u); return [r * q * Math.cos(a), r * u, r * q * Math.sin(a)]; }) }),
-  // липосома: двойная оболочка и три «молекулы лекарства» внутри
-  liposome: (n) => {
-    const n1 = Math.floor(n * 0.55), n2 = Math.floor(n * 0.3);
-    const core = [[0.18, 0.12, 0.05], [-0.2, -0.08, 0.14], [0.02, -0.22, -0.18]];
+  // наночастицы в растворе
+  cloud: (n) => ({ mode: 'spin', p: fill(n, () => inBall(0.95)) }),
+  // полимерная мицелла: плотное ядро с лекарством и «корона» из полимерных цепей
+  micelle: (n) => {
+    const m = 34, chains = [];
+    for (let k = 0; k < m; k++) { const d = onSphere(k, m, 1); chains.push({ d, pv: perp(d), ph: R() * TAU }); }
     return { mode: 'spin', p: fill(n, (i) => {
-      if (i < n1) return onSphere(i, n1, 1);
-      if (i < n1 + n2) return onSphere(i - n1, n2, 0.78);
-      const c = core[i % 3]; return [c[0] + gauss() * 0.09, c[1] + gauss() * 0.09, c[2] + gauss() * 0.09];
+      if (i % 10 < 3) return inBall(0.36);
+      const c = chains[(R() * m) | 0], r = 0.38 + R() * 0.62, w = 0.085 * (r - 0.28);
+      const s1 = Math.sin(r * 14 + c.ph) * w, s2 = Math.cos(r * 11 + c.ph) * w;
+      return [c.d[0] * r + c.pv[0][0] * s1 + c.pv[1][0] * s2, c.d[1] * r + c.pv[0][1] * s1 + c.pv[1][1] * s2, c.d[2] * r + c.pv[0][2] * s1 + c.pv[1][2] * s2];
     }) };
   },
-  // кубическая решётка: «кирпичики» 0D → 3D
-  lattice: (n) => {
-    const node = [-0.75, -0.25, 0.25, 0.75];
+  // дендример: ядро и ветви, которые раздваиваются от поколения к поколению
+  dendrimer: (n) => {
+    const segs = [], tips = [];
+    const grow = (p, d, len, g) => {
+      const q = [p[0] + d[0] * len, p[1] + d[1] * len, p[2] + d[2] * len]; segs.push([p, q]);
+      if (g === 0) { tips.push(q); return; }
+      const pv = perp(d);
+      for (let j = 0; j < 2; j++) { const a = j * Math.PI + g * 1.1; grow(q, norm([d[0] + 0.66 * (pv[0][0] * Math.cos(a) + pv[1][0] * Math.sin(a)), d[1] + 0.66 * (pv[0][1] * Math.cos(a) + pv[1][1] * Math.sin(a)), d[2] + 0.66 * (pv[0][2] * Math.cos(a) + pv[1][2] * Math.sin(a))]), len * 0.74, g - 1); }
+    };
+    [[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]].forEach((d) => grow([0, 0, 0], norm(d), 0.37, 3));
     return { mode: 'spin', p: fill(n, (i) => {
-      const v = [node[(R() * 4) | 0], node[(R() * 4) | 0], node[(R() * 4) | 0]];
-      if (i % 10 < 3) return [v[0] + gauss() * 0.035, v[1] + gauss() * 0.035, v[2] + gauss() * 0.035]; // узлы
-      v[(R() * 3) | 0] = R() * 1.5 - 0.75; return v;                                                   // рёбра
+      if (i % 10 < 4) return near(tips[(R() * tips.length) | 0], 0.035);
+      if (i % 10 === 4) return near([0, 0, 0], 0.06);
+      const s = segs[(R() * segs.length) | 0]; return near(mix(s[0], s[1], R()), 0.008);
     }) };
   },
-  // молекула: бензольное кольцо с двумя заместителями (мета-положение)
-  molecule: (n) => {
-    const rr = 0.5, at = [];
-    for (let k = 0; k < 6; k++) { const a = Math.PI / 2 + (k * Math.PI) / 3; at.push([rr * Math.cos(a), rr * Math.sin(a)]); }
-    const c = [at[0][0], at[0][1] + 0.36]; const o1 = [c[0] + 0.3, c[1] + 0.2], o2 = [c[0] - 0.3, c[1] + 0.2];
-    const d = [Math.cos((210 * Math.PI) / 180), Math.sin((210 * Math.PI) / 180)];
-    const nn = [at[2][0] + d[0] * 0.36, at[2][1] + d[1] * 0.36];
-    const rot = (v, deg) => { const a = (deg * Math.PI) / 180; return [v[0] * Math.cos(a) - v[1] * Math.sin(a), v[0] * Math.sin(a) + v[1] * Math.cos(a)]; };
-    const e1 = rot(d, 55), e2 = rot(d, -55);
-    const o3 = [nn[0] + e1[0] * 0.28, nn[1] + e1[1] * 0.28], o4 = [nn[0] + e2[0] * 0.28, nn[1] + e2[1] * 0.28];
-    const atoms = at.concat([c, o1, o2, nn, o3, o4]);
-    const bonds = [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 0], [0, 6], [6, 7], [6, 8], [2, 9], [9, 10], [9, 11]];
+  // лекарственная форма: капсула; в нижней половине — гранулы с наночастицами
+  capsule: (n) => {
+    const tilt = -0.62, ct = Math.cos(tilt), st = Math.sin(tilt), rad = 0.36, hl = 0.52, grains = [];
+    for (let k = 0; k < 16; k++) { const a = R() * TAU, r = Math.sqrt(R()) * rad * 0.62; grains.push([r * Math.cos(a), -0.06 - R() * (hl + 0.1), r * Math.sin(a)]); }
+    const wall = (s) => { const r = Math.abs(s) <= hl ? rad : Math.sqrt(Math.max(0, rad * rad - (Math.abs(s) - hl) ** 2)), a = R() * TAU; return [r * Math.cos(a), s, r * Math.sin(a)]; };
     return { mode: 'sway', p: fill(n, (i) => {
-      let x, y;
-      if (i % 20 < 9) { const a = atoms[(R() * atoms.length) | 0]; x = a[0] + gauss() * 0.06; y = a[1] + gauss() * 0.06; return [x * 1.05 + 0.08, y * 1.05 - 0.2, gauss() * 0.06]; }
-      const b = bonds[(R() * bonds.length) | 0], t = R(), p = atoms[b[0]], q = atoms[b[1]];
-      x = p[0] + (q[0] - p[0]) * t; y = p[1] + (q[1] - p[1]) * t;
-      return [x * 1.05 + 0.08 + gauss() * 0.012, y * 1.05 - 0.2 + gauss() * 0.012, gauss() * 0.02];
+      const k = i % 20; let v;
+      if (k < 8) v = wall((R() * 2 - 1) * (hl + rad));              // вся оболочка
+      else if (k < 11) v = wall(-R() * (hl + rad));                 // нижняя половина плотнее
+      else if (k < 13) { const a = R() * TAU; v = [rad * 1.03 * Math.cos(a), gauss() * 0.008, rad * 1.03 * Math.sin(a)]; } // стык половинок
+      else v = near(grains[(R() * grains.length) | 0], 0.05);       // гранулы
+      return [v[0] * ct - v[1] * st, v[0] * st + v[1] * ct, v[2]];
     }) };
   },
-  // ракета «Наностартапа»: корпус, три стабилизатора и пламя
-  rocket: (n) => {
-    const tilt = (-38 * Math.PI) / 180, ct = Math.cos(tilt), st = Math.sin(tilt);
-    const body = (s) => (s > 0.45 ? 0.26 * Math.sqrt(Math.max(0, 1 - ((s - 0.45) / 0.55) ** 2)) : s > -0.45 ? 0.26 : 0.26 - ((-0.45 - s) / 0.15) * 0.08);
+  // цепь полимера: звенья-мономеры, соединённые связями
+  chain: (n) => {
+    const m = 21, beads = [];
+    for (let k = 0; k < m; k++) { const u = (k / (m - 1)) * 2 - 1, a = u * Math.PI * 2.3; beads.push([u * 0.94, 0.33 * Math.sin(a) + 0.1 * u, 0.33 * Math.cos(a)]); }
     return { mode: 'sway', p: fill(n, (i) => {
-      let x, y, z; const k = i % 20;
-      if (k < 11) { const s = R() * 1.6 - 0.6, a = R() * TAU, r = body(s); x = r * Math.cos(a); y = s; z = r * Math.sin(a); }
-      else if (k < 14) { const s = -0.75 + R() * 0.45, a = ((i % 3) * TAU) / 3, r = body(Math.max(s, -0.6)) + R() * 0.3 * (1 - (s + 0.75) / 0.45); x = r * Math.cos(a); y = s; z = r * Math.sin(a); }
-      else { const u = R(), s = -0.62 - u * 1.0, r = 0.17 * (1 - u) * Math.sqrt(R()), a = R() * TAU; x = r * Math.cos(a) + gauss() * 0.02; y = s; z = r * Math.sin(a); }
-      y = y * 0.74 + 0.22; x *= 0.74; z *= 0.74;
-      return [x * ct - y * st, x * st + y * ct, z];
+      const k = (R() * (m - 1)) | 0;
+      if (i % 10 < 6) return near(beads[R() < 0.5 ? k : k + 1], 0.042);
+      return near(mix(beads[k], beads[k + 1], R()), 0.008);
     }) };
   },
-  // волна-сетка (вид преподавателя)
+  // нанопленка (вид преподавателя)
   wave: (n) => { const m = Math.ceil(Math.sqrt(n)); return { mode: 'spin', p: fill(n, (i) => { const x = ((i % m) / (m - 1)) * 2 - 1, z = (Math.floor(i / m) / (m - 1)) * 2 - 1; return [x * 0.95, 0.16 * Math.sin(3 * x) * Math.cos(3 * z), z * 0.95]; }) }; },
 };
 

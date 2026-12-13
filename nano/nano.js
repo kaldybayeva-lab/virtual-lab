@@ -177,7 +177,7 @@ function render() {
   app.innerHTML = topbar() + `<main id="main">${body}</main>` + footer();
   update();
   const key = viewKey();
-  particles.shape(key === 'login' || key === 'team' ? 'cloud' : key === 'teacher' ? 'wave' : key === 'l1' ? 'lattice' : key === 'l2' ? 'molecule' : key === 'l3' ? 'rocket' : 'liposome');
+  particles.shape(key === 'login' || key === 'team' ? 'cloud' : key === 'teacher' ? 'wave' : key === 'l1' ? 'dendrimer' : key === 'l2' ? 'capsule' : key === 'l3' ? 'chain' : 'micelle');
   if (key !== shownKey) { reveal(shownKey, key); shownKey = key; if (r.name === 'lesson') window.scrollTo(0, 0); }
 }
 /** Какая страница сейчас показана (для переходов): login, team, home, l1…l3, teacher. */
