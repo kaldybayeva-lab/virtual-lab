@@ -9,11 +9,12 @@ import { createDemoClient, DEMO_NAMES } from './demo.js';
 import { requestsCsv, reportsCsv, studentsCsv } from './csv.js';
 import { normalizeCode, formatCode } from '../app/code.js';
 import { createNames, namesCsv, namesFromTable } from './names.js';
+import { nanoView } from './nanoview.js';
 
 const REFRESH_MS = 30000;
 const LIVE_MS = 15000;      // вкладка «Сейчас» обновляется чаще
 const LIVE_ACTIVE_MS = 4 * 60000; // отметка свежее 4 минут — студент сейчас на сайте
-const KEY = { lang: 'vlab_teacher_lang', theme: 'vlab_teacher_theme', token: 'vlab_teacher_token' };
+const KEY = { lang: 'vlab_teacher_lang', theme: 'vlab_teacher_theme', token: 'vlab_teacher_token', room: 'vlab_teacher_room' };
 
 /* ---------- хранение ---------- */
 const ls = {
@@ -31,6 +32,8 @@ const st = {
   lang: LANGS.includes(ls.get(KEY.lang)) ? ls.get(KEY.lang) : 'kk',
   theme: ['auto', 'light', 'dark'].includes(ls.get(KEY.theme)) ? ls.get(KEY.theme) : 'auto',
   mode: 'login', token: '', tab: 'requests', loading: false, lastUpdate: 0,
+  room: ['organic', 'polymer', 'nano'].includes(ls.get(KEY.room)) ? ls.get(KEY.room) : 'organic', // у каждой комнаты свои вкладки
+  nano: null, nanoErr: '', nanoSkew: 0, nanoAt: 0, nanoBusy: false, nanoOpen: new Set(), nanoAsk: '',
   requests: [], reports: [], students: [], studentsAccess: 'all', settings: null, draft: null, dirty: false,
   bulkBusy: false,
   f: { kind: '', status: 'pending', group: '', lab: '', grade: '', q: '', sgroup: '', lgroup: '', cgroup: '', cnew: '' },
@@ -87,11 +90,21 @@ const ROOMS = ['organic', 'polymer', 'nano'];
 /** Комната заявки на доступ: в поле lab — room-<комната>; пусто — органическая химия (так было до комнат). */
 const roomOf = (lab) => { const s = String(lab || '').replace(/^room-/, ''); return !s ? 'organic' : ROOMS.includes(s) ? s : ''; };
 const roomName = (room) => (S['room_' + room] ? t('room_' + room) : room || '—');
+/** Вкладки комнаты. «Коды» и «Настройки» — общие для всех комнат. */
+const ROOM_TABS = {
+  organic: ['requests', 'reports', 'students', 'live', 'codes', 'settings'],
+  polymer: ['requests', 'codes', 'settings'],
+  nano: ['teams', 'requests', 'codes', 'settings'],
+};
+/** Комната заявки: допуски и инструктаж — лаборатория органики; доступ — та комната, в которую просят. */
+const reqRoom = (r) => (r.kind === 'access' ? roomOf(r.lab) : 'organic');
+/** Заявки выбранной комнаты. */
+const roomReqs = () => st.requests.filter((r) => reqRoom(r) === st.room);
 const tv = (k, vars) => Object.entries(vars).reduce((s, [a, b]) => s.split('{' + a + '}').join(b), t(k));
 /** Кто ждёт доступа: по комнатам и группам. */
 function accessWaiting() {
   const map = new Map();
-  for (const r of st.requests) {
+  for (const r of roomReqs()) {
     if (r.kind !== 'access' || r.status !== 'pending') continue;
     const room = roomOf(r.lab);
     const key = room + '|' + (r.group || '');
@@ -181,7 +194,7 @@ function applyTheme() {
 function renderChrome() {
   document.documentElement.lang = st.lang;
   document.title = t('panel') + ' — ' + t('appName');
-  $('hEyebrow').innerHTML = `<span>${esc(t('appName'))}</span><span>${esc(t('course'))}</span>`;
+  $('hEyebrow').innerHTML = `<span>${esc(t('appName'))}</span><span>${esc(t(st.mode === 'login' || st.room === 'organic' ? 'course' : 'course_' + st.room))}</span>`;
   $('hTitle').textContent = t('panel');
   const seg = $('langSeg');
   seg.setAttribute('aria-label', t('langGroup'));
@@ -220,16 +233,20 @@ function viewLogin() {
 }
 
 function tabsBar() {
-  const pend = st.requests.filter((r) => r.status === 'pending').length;
-  const tabs = [
-    ['requests', t('tabRequests'), pend],
-    ['reports', t('tabReports'), 0],
-    ['students', t('tabStudents'), 0],
-    ['live', t('tabLive'), 0],
-    ['codes', t('tabCodes'), 0],
-    ['settings', t('tabSettings'), 0],
-  ];
-  return `<nav class="tabs" role="tablist" aria-label="${esc(t('panel'))}">${tabs.map(([id, name, n]) => `<button class="tab" type="button" role="tab" aria-selected="${st.tab === id}" data-act="tab" data-v="${id}">${esc(name)}${n ? `<span class="cnt" aria-label="${n} ${esc(t('pendingCount'))}">${n}</span>` : ''}</button>`).join('')}</nav>`;
+  const pendIn = (room) => st.requests.filter((r) => r.status === 'pending' && reqRoom(r) === room).length;
+  const all = {
+    teams: [t('tabTeams'), 0],
+    requests: [t('tabRequests'), pendIn(st.room)],
+    reports: [t('tabReports'), 0],
+    students: [t('tabStudents'), 0],
+    live: [t('tabLive'), 0],
+    codes: [t('tabCodes'), 0],
+    settings: [t('tabSettings'), 0],
+  };
+  const tabs = ROOM_TABS[st.room].map((id) => [id, ...all[id]]);
+  // Сначала — комната (предмет), под ней — её вкладки. У комнаты видно, сколько заявок в ней ждёт.
+  const rooms = `<nav class="rooms" aria-label="${esc(t('roomsNav'))}">${ROOMS.map((room) => { const n = pendIn(room); return `<button class="room${st.room === room ? ' on' : ''}" type="button" data-act="pickRoom" data-v="${room}" aria-pressed="${st.room === room}">${esc(roomName(room))}${n ? `<span class="cnt" aria-label="${n} ${esc(t('pendingCount'))}">${n}</span>` : ''}</button>`; }).join('')}</nav>`;
+  return rooms + `<nav class="tabs" role="tablist" aria-label="${esc(t('panel'))}">${tabs.map(([id, name, n]) => `<button class="tab" type="button" role="tab" aria-selected="${st.tab === id}" data-act="tab" data-v="${id}">${esc(name)}${n ? `<span class="cnt" aria-label="${n} ${esc(t('pendingCount'))}">${n}</span>` : ''}</button>`).join('')}</nav>`;
 }
 
 function topBar(csvKind) {
@@ -267,17 +284,19 @@ function chip(k, v, label) {
 
 /* --- заявки --- */
 function filteredRequests() {
-  return st.requests.filter((r) => (!st.f.kind || r.kind === st.f.kind) && (!st.f.status || r.status === st.f.status)
+  return roomReqs().filter((r) => (!st.f.kind || r.kind === st.f.kind) && (!st.f.status || r.status === st.f.status)
     && (!st.f.group || r.group === st.f.group) && (!st.f.lab || r.lab === st.f.lab) && matchQ(r));
 }
 
 function viewRequests() {
   const list = filteredRequests();
-  const nPend = st.requests.filter((r) => r.status === 'pending').length;
+  const mine = roomReqs();
+  const nPend = mine.filter((r) => r.status === 'pending').length;
+  const lab = st.room === 'organic'; // допуски и инструктаж есть только в лаборатории; в других комнатах — заявки на доступ
   return `${topBar('requests')}
   <div class="chips" role="group">${chip('status', 'pending', t('filterPending') + ' (' + nPend + ')')}${chip('status', '', t('filterAll'))}${chip('status', 'approved', t('stApproved'))}${chip('status', 'denied', t('stDenied'))}</div>
-  <div class="chips" role="group">${chip('kind', '', t('all'))}${chip('kind', 'admission', t('kindAdmission'))}${chip('kind', 'briefing', t('kindBriefing'))}${chip('kind', 'access', t('kindAccess'))}</div>
-  <div class="filters">${selectGroup(st.requests, 'group')}${selectLab(st.requests)}${searchBox()}</div>
+  ${lab ? `<div class="chips" role="group">${chip('kind', '', t('all'))}${chip('kind', 'admission', t('kindAdmission'))}${chip('kind', 'briefing', t('kindBriefing'))}${chip('kind', 'access', t('kindAccess'))}</div>` : ''}
+  <div class="filters">${selectGroup(mine, 'group')}${lab ? selectLab(mine) : ''}${searchBox()}</div>
   ${accessWaiting().map((w) => `<div class="card pad waitbar"><div class="grow"><b>${esc(tv('waitTitle', { room: roomName(w.room) }))}</b><div class="small muted">${esc(w.group || '—')} · ${esc(tv('waitCount', { n: w.ids.length }))}</div></div>
     <button class="b good" type="button" data-act="approveMany" data-room="${esc(w.room)}" data-group="${esc(w.group)}"${st.bulkBusy ? ' disabled' : ''}>✓ ${esc(tv('approveAll', { n: w.ids.length }))}</button></div>`).join('')}
   <div class="list">${list.length ? list.map(reqCard).join('') : `<div class="card empty">${esc(t('nothing'))}</div>`}</div>`;
@@ -766,6 +785,55 @@ function viewSettings() {
 /** Группы, для которых выданы коды (для «Одобрить группу заранее»). */
 const grantGroups = () => [...new Set((st.codes || []).map((c) => c.group).filter(Boolean))].sort();
 
+/* ---------- комната «Нанотехнология»: команды ---------- */
+function viewNano() {
+  const head = topBar('');
+  if (st.nanoErr === 'old') return `${head}<div class="note warn">${esc(t('nvOld'))}</div>`;
+  if (st.nanoErr) return `${head}<div class="note bad" role="alert">${esc(st.nanoErr)}</div>`;
+  if (!st.nano) return `${head}<div class="card empty">${esc(t('loading'))}</div>`;
+  return head + nanoView({
+    data: st.nano, now: Date.now() - st.nanoSkew, lang: st.lang, t, tv, esc, tr,
+    who: (code) => whoHtml(code), ago: fmtAgo, time: (ms) => new Date(ms).toLocaleTimeString(LOCALE[st.lang], { hour: '2-digit', minute: '2-digit' }),
+    open: st.nanoOpen, ask: st.nanoAsk, busy: st.nanoBusy,
+    old: !(st.nano.groups || []).every((g) => g.cfg), // сервер до 1.4.2 настроек группы не отдаёт
+  });
+}
+
+async function loadNano(silent = false) {
+  if (!client) return;
+  if (!silent) { st.loading = true; softRender(); }
+  try {
+    const res = await client.call('nanoOverview');
+    st.nano = res;
+    st.nanoSkew = res.now ? Date.now() - res.now : 0; // часы компьютера могут отличаться от часов сервера
+    st.nanoErr = '';
+    st.nanoAt = Date.now();
+    st.lastUpdate = Date.now();
+  } catch (e) {
+    if (handleAuth(e)) return;
+    st.nanoErr = e && e.code === 'bad_action' ? 'old' : errText(e);
+  }
+  st.loading = false;
+  if (st.tab === 'teams') softRender();
+}
+
+/** Действие преподавателя в комнате (открыть занятие, перевести студента…) и свежий обзор. */
+async function nanoDo(action, data, okText) {
+  if (st.nanoBusy) return;
+  st.nanoBusy = true;
+  try {
+    await client.call(action, data);
+    if (okText) toast('✓ ' + okText);
+  } catch (e) {
+    if (handleAuth(e)) { st.nanoBusy = false; return; }
+    toast(e && e.code === 'bad_action' ? t('nvOld') : errText(e), true);
+  }
+  st.nanoBusy = false;
+  st.nanoAsk = '';
+  await loadNano(true);
+  render();
+}
+
 function shortUrl(u) {
   if (!u) return '—';
   return u.length > 48 ? u.slice(0, 30) + '…' + u.slice(-12) : u;
@@ -779,8 +847,9 @@ function render() {
     main.innerHTML = viewLogin();
     return;
   }
+  if (!ROOM_TABS[st.room].includes(st.tab)) st.tab = ROOM_TABS[st.room][0];
   const body = st.tab === 'requests' ? viewRequests() : st.tab === 'reports' ? viewReports() : st.tab === 'students' ? viewStudents()
-    : st.tab === 'live' ? viewLive() : st.tab === 'codes' ? viewCodes() : viewSettings();
+    : st.tab === 'live' ? viewLive() : st.tab === 'teams' ? viewNano() : st.tab === 'codes' ? viewCodes() : viewSettings();
   const legacy = st.codesLegacy > 0 && st.tab !== 'codes'
     ? `<div class="note warn row no-print"><span class="grow">${esc(fill(t('legacyBanner'), { n: st.codesLegacy }))}</span><button class="b sm" type="button" data-act="tab" data-v="codes">${esc(t('tabCodes'))}</button></div>` : '';
   main.innerHTML = tabsBar() + legacy + `<section role="tabpanel">${body}</section>`;
@@ -822,6 +891,7 @@ async function loadAll(silent = false) {
   }
   softRender();
   loadCodes(true);
+  if (st.room === 'nano') loadNano(true);
 }
 
 function handleAuth(e) {
@@ -1026,9 +1096,24 @@ document.addEventListener('click', (ev) => {
     case 'demo':
       startDemo(); break;
     case 'tab':
-      st.tab = v; st.report = null; st.slips = false; render(); if (v === 'live') loadActivity(); if (v === 'codes') loadCodes(); break;
+      st.tab = v; st.report = null; st.slips = false; render(); if (v === 'live') loadActivity(); if (v === 'codes') loadCodes(); if (v === 'teams') loadNano(!!st.nano); break;
+    case 'pickRoom':
+      st.room = v; ls.set(KEY.room, v); st.tab = ROOM_TABS[v][0]; st.report = null; st.slips = false;
+      st.f.kind = ''; st.f.group = ''; st.f.lab = ''; st.f.q = '';
+      render(); if (st.tab === 'teams') loadNano(!!st.nano); break;
     case 'refresh':
-      if (st.tab === 'live') loadActivity(); else if (st.tab === 'codes') { loadCodes(); loadAll(true); } else loadAll(); break;
+      if (st.tab === 'live') loadActivity(); else if (st.tab === 'teams') loadNano(); else if (st.tab === 'codes') { loadCodes(); loadAll(true); } else loadAll(); break;
+    case 'nanoLesson':
+      nanoDo('nanoConfig', { group: el.dataset.grp, lesson: v, on: el.dataset.on === '1' }, el.dataset.grp + ' · ' + tv(el.dataset.on === '1' ? 'nvLessonOn' : 'nvLessonOff', { n: v.slice(-1) })); break;
+    case 'nanoAns':
+      if (st.nanoOpen.has(v)) st.nanoOpen.delete(v); else st.nanoOpen.add(v);
+      render(); break;
+    case 'nanoAsk':
+      st.nanoAsk = v; render(); break;
+    case 'nanoAskNo':
+      st.nanoAsk = ''; render(); break;
+    case 'nanoReopenYes':
+      nanoDo('nanoReopen', { group: el.dataset.grp, team: Number(el.dataset.team), week: 'w1', lesson: v }); break;
     case 'f':
       st.f[el.dataset.k] = v; render(); break;
     case 'ans':
@@ -1113,6 +1198,9 @@ main.addEventListener('input', (ev) => {
 main.addEventListener('change', (ev) => {
   const el = ev.target;
   if (el.id === 'namesFile') { importNames(el.files && el.files[0]); el.value = ''; }
+  else if (el.dataset.ncfg) nanoDo('nanoConfig', { group: el.dataset.grp, [el.dataset.ncfg]: Number(el.value) }, t('nvSaved'));
+  else if (el.dataset.nmove) nanoDo('nanoMove', { code: el.dataset.nmove, team: Number(el.value) });
+  else if (el.dataset.ndrug) nanoDo('nanoSetDrug', { group: el.dataset.grp, team: Number(el.dataset.ndrug), drug: el.value });
   else if (el.dataset.nm) { names.set(el.dataset.nm, el.value); }
   else if (el.dataset.f && el.dataset.f !== 'q') { st.f[el.dataset.f] = el.value; render(); }
   else if (el.dataset.g && st.gradeDraft) st.gradeDraft[el.dataset.g] = el.value;
@@ -1139,6 +1227,7 @@ setInterval(() => {
 }, REFRESH_MS);
 setInterval(() => {
   if (st.mode !== 'login' && st.tab === 'live' && !document.hidden) loadActivity(true);
+  if (st.mode !== 'login' && st.tab === 'teams' && !document.hidden && !st.nanoBusy && !st.nanoAsk) loadNano(true);
 }, LIVE_MS);
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden && st.mode !== 'login' && Date.now() - st.lastUpdate > REFRESH_MS) loadAll(true);

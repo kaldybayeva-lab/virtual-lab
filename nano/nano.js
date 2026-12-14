@@ -29,6 +29,7 @@ if (window.matchMedia) { try { window.matchMedia('(prefers-color-scheme: dark)')
 let st = null;                 // состояние с сервера: команда, препарат, ответы команды
 let gate = null;               // нет доступа в комнату: {status: 'none' | 'pending' | 'denied', comment}
 let gateTick = 0;
+let choosing = false;          // студент сам открыл выбор команды («Сменить команду»)
 let busy = false;
 let loadErr = null;
 const drafts = {};             // ключ → значение, которое ещё не подтвердил сервер
@@ -48,6 +49,12 @@ const items = () => (st && st.work && st.work.items) || {};
 const submitted = (l) => !!(st && st.work && st.work.submitted && st.work.submitted[l]);
 const val = (id) => (id in drafts ? drafts[id] : (items()[id] ? items()[id].v : undefined));
 const author = (id) => (items()[id] ? items()[id].by : 0);
+const maxTeams = () => (st && st.maxTeams) || 5;
+const maxSize = () => (st && st.maxSize) || 5;
+/** Открыл ли преподаватель занятие этой группе. Сервер прежней версии списка не присылает — тогда открыты все. */
+const isOpen = (n) => !st || !Array.isArray(st.open) || st.open.includes('l' + n);
+/** На какой странице студент — для «кто что делает» в кабинете преподавателя. */
+const viewName = () => { const r = route(); if (st && (!st.team || choosing)) return 'team'; return r.name === 'lesson' ? WEEK + '/' + r.n : 'home'; };
 const objOwner = (o) => ((o.n - 1) % Math.max(1, st.size)) + 1;
 const canEdit = (id, owner, lesson) => !submitted(lesson) && (owner === st.index || owner === 0 || takeover.has(id) || author(id) === st.index);
 const textFilled = (id) => String(val(id) || '').trim().length >= 3;
@@ -78,7 +85,7 @@ function toast(msg) {
 async function load(quiet, light) {
   if (!api.me()) { st = null; gate = null; return; }
   if (!quiet) { busy = true; render(); }
-  try { st = await api.state(WEEK); loadErr = null; gate = null; }
+  try { st = await api.state(WEEK, viewName()); loadErr = null; gate = null; }
   catch (e) {
     if (e.code === 'bad_code') { api.logout(); st = null; gate = null; loadErr = null; }
     else if (e.code === 'no_access') { st = null; loadErr = null; if (!light || !gate) await loadGate(); }
@@ -110,11 +117,13 @@ async function flush() {
   const batch = pending; if (!Object.keys(batch).length) { saveState = 'idle'; paintSave(); return; }
   pending = {}; saveState = 'saving'; paintSave();
   try {
-    const res = await api.save(WEEK, batch);
+    const res = await api.save(WEEK, batch, viewName());
     st = res;
-    for (const id of Object.keys(batch)) if (!(id in pending) && (same(drafts[id], items()[id] && items()[id].v) || drafts[id] === '' || (res.locked || []).includes(id))) delete drafts[id];
+    const closed = res.closed || []; // занятие закрыли, пока студент печатал
+    for (const id of Object.keys(batch)) if (!(id in pending) && (same(drafts[id], items()[id] && items()[id].v) || drafts[id] === '' || (res.locked || []).includes(id) || closed.includes(id))) delete drafts[id];
     if ((res.locked || []).length) toast(t('lockedNote'));
     ls.set('vlab_nano_pending', pending);
+    if (closed.length) { toast(t('closedNote')); saveState = 'idle'; render(); return; }
     saveState = Object.keys(pending).length ? 'saving' : 'saved';
     update();
   } catch (e) {
@@ -189,13 +198,13 @@ function render() {
   else if (busy && !st && !gate) body = `<p class="boot">${esc(t('loading'))}</p>`;
   else if (gate) body = pageGate();
   else if (!st) body = `<div class="panel"><div class="note err">${esc(errText(loadErr) || t('loading'))}</div><p style="margin-top:14px"><button class="btn" data-act="reload">${esc(t('retry'))}</button></p></div>`;
-  else if (!st.team) body = pageTeam();
+  else if (!st.team || choosing) body = pageTeam();
   else if (r.name === 'lesson') body = pageLesson(r.n);
   else body = pageHome();
   app.innerHTML = topbar() + `<main id="main">${body}</main>` + footer();
   update();
   const key = viewKey();
-  particles.shape(key === 'login' || key === 'team' || key === 'gate' ? 'cloud' : key === 'teacher' ? 'wave' : key === 'l1' ? 'dendrimer' : key === 'l2' ? 'capsule' : key === 'l3' ? 'chain' : 'micelle');
+  particles.shape(key === 'login' || key === 'team' || key === 'gate' || key === 'shut' ? 'cloud' : key === 'teacher' ? 'wave' : key === 'l1' ? 'dendrimer' : key === 'l2' ? 'capsule' : key === 'l3' ? 'chain' : 'micelle');
   if (key !== shownKey) { reveal(shownKey, key); shownKey = key; if (r.name === 'lesson') window.scrollTo(0, 0); }
 }
 /** Какая страница сейчас показана (для переходов): login, team, home, l1…l3, teacher. */
@@ -205,8 +214,8 @@ function viewKey() {
   if (!api.me()) return 'login';
   if (gate) return 'gate';
   if (!st) return 'wait';
-  if (!st.team) return 'team';
-  return r.name === 'lesson' ? 'l' + r.n : 'home';
+  if (!st.team || choosing) return 'team';
+  return r.name === 'lesson' ? (isOpen(r.n) ? 'l' + r.n : 'shut') : 'home';
 }
 let shownKey = '';
 const lessonNo = (k) => (/^l\d$/.test(k) ? +k[1] : 0);
@@ -268,10 +277,15 @@ function pageGate() {
 /* ---------- выбор команды ---------- */
 function pageTeam() {
   const sizes = {}; (st.teams || []).forEach((x) => { sizes[x.team] = x.size; });
+  const m = maxSize();
   let btns = '';
-  for (let n = 1; n <= 8; n++) btns += `<button type="button" data-act="join" data-v="${n}"${(sizes[n] || 0) >= 6 ? ' disabled' : ''}><b>${n}</b><span>${sizes[n] ? esc(t('people', { n: sizes[n] })) : '—'}</span></button>`;
-  return `<div class="phead"><div class="eyebrow">${esc(t('practice'))}</div><h1>${esc(t('chooseTeam'))}</h1><p class="lead">${esc(t('chooseTeamText'))}</p></div>
-  <div class="panel hi"><div class="teams">${btns}</div></div>`;
+  // Команды своей группы: с 1 по столько, сколько задал преподаватель. Заполненную выбрать нельзя.
+  for (let n = 1; n <= maxTeams(); n++) {
+    const k = sizes[n] || 0, mine = st.team === n, full = k >= m && !mine;
+    btns += `<button type="button" data-act="join" data-v="${n}"${full ? ' disabled' : ''}${mine ? ' class="mine"' : ''}><b>${n}</b><span>${mine ? esc(t('teamMine')) : full ? esc(t('teamFull')) : k + ' / ' + m}</span></button>`;
+  }
+  return `<div class="phead"><div class="eyebrow">${esc(t('practice'))}${st.group ? ' · ' + esc(st.group) : ''}</div><h1>${esc(t('chooseTeam'))}</h1><p class="lead">${esc(t('chooseTeamText', { n: m }))}</p></div>
+  <div class="panel hi"><div class="teams">${btns}</div>${st.team ? `<p style="margin:16px 0 0"><button type="button" class="linkbtn" data-act="stayTeam">${esc(t('teamStay'))}</button></p>` : ''}</div>`;
 }
 
 /* ---------- главная комнаты ---------- */
@@ -284,8 +298,15 @@ function lessonStatus(n) {
 function pageHome() {
   const d = drugById(st.drug);
   const step = submitted('l3') ? 1 : 0;
-  const lessons = [1, 2, 3].map((n) => { const [c, s] = lessonStatus(n); return `<a class="lesson" href="#/${WEEK}/${n}"><span class="limg" style="background-image:url(media/l${n}.webp)"></span><span class="lb"><span class="k">${esc(t('lessonN', { n }))} · 50 ${esc(t('min'))}</span><span class="t">${esc(t('l' + n + 'Title'))}</span><span class="tag ${c}">${esc(s)}</span></span></a>`; }).join('');
-  const weeks = WEEKS.map((w, i) => `<li class="week${i === 0 ? ' open' : ''}"><span class="n">${i + 1}</span><span class="grow"><span class="t">${esc(tr(w))}</span><br><span class="s">${i === 0 ? esc(t('weekOpen')) : esc(t('soon'))}</span></span></li>`).join('');
+  const lessons = [1, 2, 3].map((n) => {
+    const top = `<span class="limg" style="background-image:url(media/l${n}.webp)"></span><span class="lb"><span class="k">${esc(t('lessonN', { n }))} · 50 ${esc(t('min'))}</span><span class="t">${esc(t('l' + n + 'Title'))}</span>`;
+    // Закрытое занятие — не ссылка: задания преподаватель открывает сам, когда начинается занятие.
+    if (!isOpen(n)) return `<div class="lesson locked">${top}<span class="tag">${esc(t('stClosed'))}</span><span class="s">${esc(t('closedHint'))}</span>${api.trial ? `<button type="button" class="linkbtn" data-act="trialOpen" data-v="${n}">${esc(t('trialOpen'))}</button>` : ''}</span></div>`;
+    const [c, s] = lessonStatus(n);
+    return `<a class="lesson" href="#/${WEEK}/${n}">${top}<span class="tag ${c}">${esc(s)}</span></span></a>`;
+  }).join('');
+  const nOpen = [1, 2, 3].filter(isOpen).length;
+  const weeks = WEEKS.map((w, i) => `<li class="week${i === 0 && nOpen ? ' open' : ''}"><span class="n">${i + 1}</span><span class="grow"><span class="t">${esc(tr(w))}</span><br><span class="s">${i === 0 ? esc(nOpen === 3 ? t('weekOpen') : nOpen ? t('weekOpenN', { n: nOpen }) : t('closedHint')) : esc(t('soon'))}</span></span></li>`).join('');
   return `<div class="phead"><div class="eyebrow">${esc(t('practice'))}</div><h1>${esc(t('roomTitle'))}</h1></div>
   <section class="panel hi"><h2>${esc(t('myTeam'))}</h2><div class="hero">
     <div><div class="big">${esc(t('teamN', { n: st.team }))}</div></div>
@@ -300,19 +321,22 @@ function pageHome() {
 
 /* ---------- занятия ---------- */
 function crumbs(n) {
-  const arr = (k, icon, label) => (k >= 1 && k <= 3
+  const arr = (k, icon, label) => (k >= 1 && k <= 3 && isOpen(k)
     ? `<a class="arr" href="#/${WEEK}/${k}" aria-label="${esc(label)}: ${esc(t('lessonN', { n: k }))}">${icon}</a>`
     : `<span class="arr" aria-disabled="true">${icon}</span>`);
   return `<nav class="lnav" aria-label="${esc(t('weekN', { n: 1 }))}">${arr(n - 1, ICON.back, t('prevL'))}<span class="dash" aria-hidden="true">${[1, 2, 3].map((k) => `<i${k === n ? ' class="on"' : ''}></i>`).join('')}</span>${arr(n + 1, ICON.arrow, t('nextL'))}<span class="cnt">${n} / 3</span></nav>`;
 }
 /** Внизу занятия — крупная ссылка на следующее (после третьего — обратно в комнату). */
 function nextLink(n) {
+  if (n < 3 && !isOpen(n + 1)) return `<nav class="nextl"><a href="#/"><span class="small">${esc(t('nextClosed'))}</span><span class="big">${esc(t('backRoom'))} ${ICON.arrow}</span></a></nav>`;
   return n < 3
     ? `<nav class="nextl"><a href="#/${WEEK}/${n + 1}"><span class="small">${esc(t('nextL'))} · ${esc(t('lessonN', { n: n + 1 }))}</span><span class="big">${esc(t('l' + (n + 1) + 'Title'))} ${ICON.arrow}</span></a></nav>`
     : `<nav class="nextl"><a href="#/"><span class="small">${esc(t('weekN', { n: 1 }))}</span><span class="big">${esc(t('backRoom'))} ${ICON.arrow}</span></a></nav>`;
 }
 function pageLesson(n) {
   const head = `<div class="phead"><div class="eyebrow">${esc(t('weekN', { n: 1 }))} · ${esc(t('lessonN', { n }))} · 50 ${esc(t('min'))}</div><h1>${esc(t('l' + n + 'Title'))}</h1>${crumbs(n)}</div>`;
+  if (!isOpen(n)) return head + `<div class="panel hi gate" style="max-width:560px"><h2><span class="pulse" aria-hidden="true"></span>${esc(t('closedTitle'))}</h2><p class="mut" role="status">${esc(t('closedText'))}</p>
+    <p class="row" style="margin-top:16px"><a class="btn" href="#/">${esc(t('backRoom'))}</a>${api.trial ? `<button class="btn pri" type="button" data-act="trialOpen" data-v="${n}">${esc(t('trialOpen'))}</button>` : ''}</p></div>`;
   if (n === 1) return head + lesson1() + nextLink(1);
   if (n === 2) return head + `<div data-dyn="l2"></div>` + nextLink(2);
   return head + lesson3() + nextLink(3);
@@ -481,8 +505,10 @@ async function act(a, v, el) {
   if (a === 'gateTrial') { api.trialApprove(); await load(true); render(); return; }
   if (a === 'reload') { await load(); render(); return; }
   if (a === 'demo') { const d = '7' + String(Math.floor(Math.random() * 1e6)).padStart(6, '0'); await doLogin(d + luhnDigit(d)); return; }
-  if (a === 'join') { try { st = await api.join(+v, WEEK); } catch (e) { if (e.code !== 'no_access') toast(errText(e)); await load(true); } render(); return; }
-  if (a === 'changeTeam') { st = { ...st, team: null }; render(); return; }
+  if (a === 'join') { try { st = await api.join(+v, WEEK); choosing = false; } catch (e) { if (e.code !== 'no_access') toast(errText(e)); if (e.code === 'nano_locked') choosing = false; await load(true); } render(); return; }
+  if (a === 'changeTeam') { choosing = true; render(); poll(); return; }
+  if (a === 'stayTeam') { choosing = false; render(); return; }
+  if (a === 'trialOpen') { api.trialOpen(+v); await load(true); render(); return; }
   if (a === 'quiz') { const inp = document.querySelector('[data-quiz="q1"]'); quiz.q1 = inp.value; quiz.q1tried = true; quiz.q1ok = Number(String(inp.value).replace(/\s/g, '')) === 800; ls.set('vlab_nano_quiz', quiz); update(); return; }
   if (a === 'q2') { quiz.q2 = v; ls.set('vlab_nano_quiz', quiz); update(); return; }
   if (a === 'mine') { mineOnly = v === '1'; update(); return; }
@@ -539,12 +565,25 @@ app.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.datas
 window.addEventListener('hashchange', () => { navRender(); if (route().name === 'teacher') tLoad(); else poll(); }); // при переходе — свежий состав команды и ответы
 window.addEventListener('beforeunload', () => { if (Object.keys(pending).length) flush(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
+/** Навигация занятия (стрелки и ссылка «дальше») — когда преподаватель открыл или закрыл соседнее занятие. */
+function refreshNav(n) {
+  const a = document.querySelector('.lnav'); if (a) a.outerHTML = crumbs(n);
+  const b = document.querySelector('.nextl'); if (b) b.outerHTML = nextLink(n);
+}
 async function poll() {
   if (gate) return;
-  if (document.hidden || !st || !st.team || route().name === 'teacher' || saveState === 'saving') return;
-  const before = JSON.stringify([st.work, st.size, st.index, st.drug, st.teams]);
+  if (document.hidden || !st || route().name === 'teacher' || saveState === 'saving') return;
+  const snap = () => JSON.stringify([st.work, st.size, st.index, st.drug, st.teams, st.team, st.open, st.maxTeams, st.maxSize]);
+  const r = route();
+  const before = snap(), openBefore = JSON.stringify(st.open), teamBefore = st.team, hereOpen = r.name === 'lesson' && isOpen(r.n);
   await load(true);
-  if (st && JSON.stringify([st.work, st.size, st.index, st.drug, st.teams]) !== before) { if (route().name === 'home') render(); else update(); }
+  if (!st) { if (gate) render(); return; }
+  if (snap() === before) return;
+  // На странице занятия студент может печатать — её целиком перерисовываем, только если открылось или закрылось само это занятие.
+  if (r.name === 'lesson' && st.team && !choosing && st.team === teamBefore && isOpen(r.n) === hereOpen) {
+    update();
+    if (JSON.stringify(st.open) !== openBefore) refreshNav(r.n);
+  } else render();
 }
 setInterval(poll, 25000);
 /** Ждём одобрения: раз в 8 с пробуем войти; раз в полминуты уточняем, не отклонена ли заявка. */

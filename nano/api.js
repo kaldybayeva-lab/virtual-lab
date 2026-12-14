@@ -43,7 +43,9 @@ const ERR = {
   busy: { kk: 'Сервер бос емес, сәлден соң қайталаңыз.', ru: 'Сервер занят, повторите чуть позже.' },
   no_access: { kk: 'Бұл бөлмеге кіруге рұқсат жоқ. Өтінім жіберіп, оқытушының мақұлдауын күтіңіз.', ru: 'Нет доступа в эту комнату. Отправьте заявку и дождитесь одобрения преподавателя.' },
   old_server: { kk: 'Бұл бөлме серверде әлі қосылмаған. Оқытушыға айтыңыз.', ru: 'Эта комната ещё не включена на сервере. Сообщите преподавателю.' },
-  nano_full: { kk: 'Бұл командада орын жоқ (6 адам).', ru: 'В этой команде уже нет мест (6 человек).' },
+  nano_full: { kk: 'Бұл команда толды — басқасын таңдаңыз.', ru: 'Эта команда уже заполнена — выберите другую.' },
+  nano_team: { kk: 'Мұндай нөмірлі команда жоқ. Тізімдегі команданы таңдаңыз.', ru: 'Команды с таким номером нет. Выберите из списка.' },
+  nano_closed: { kk: 'Бұл сабақты оқытушы әлі ашқан жоқ.', ru: 'Это занятие преподаватель ещё не открыл.' },
   nano_locked: { kk: 'Сіз жауап сақтап қойдыңыз, сондықтан команданы тек оқытушы ауыстыра алады.', ru: 'Вы уже сохранили ответы, поэтому перевести в другую команду может только преподаватель.' },
   nano_taken: { kk: 'Бұл препаратты тобыңыздың басқа командасы алып қойған.', ru: 'Этот препарат уже взяла другая команда вашей группы.' },
   nano_noteam: { kk: 'Алдымен команданы таңдаңыз.', ru: 'Сначала выберите команду.' },
@@ -82,21 +84,25 @@ const T = {
     if (t.access !== 'approved') throw new NanoError('no_access');
     const w = (week && t.work[week]) || { items: {}, submitted: {} };
     const m = me() || { code: '', group: '' };
+    // В пробе: команда 2 уже заполнена (5 из 5), открыто только первое занятие — остальные «открывает преподаватель».
     return { ok: true, trial: true, code: m.code, group: m.group, team: t.team, teams: [{ team: 1, size: 4, drug: 'doxorubicin' }, { team: 2, size: 5, drug: '' }].concat(t.team > 2 ? [{ team: t.team, size: 4, drug: t.drug }] : []),
+      maxTeams: 5, maxSize: 5, open: T.open(t),
       size: t.team ? 4 : 0, index: t.team ? 1 : 0, drug: t.drug, work: JSON.parse(JSON.stringify(w)), now: Date.now() };
   },
-  join(team) { const t = T.get(); t.team = team; write(TK, t); },
+  open(t) { return Array.isArray(t.open) ? t.open : ['l1']; },
+  join(team) { const t = T.get(); if (team === 2) throw new NanoError('nano_full'); if (team > 5) throw new NanoError('nano_team'); t.team = team; write(TK, t); },
   drug(d) { const t = T.get(); if (d === 'doxorubicin' && t.team !== 1) throw new NanoError('nano_taken'); if (!t.drug) t.drug = d; write(TK, t); },
   save(week, items) {
     const t = T.get(); const w = t.work[week] || (t.work[week] = { items: {}, submitted: {} });
-    const saved = [], locked = [];
+    const saved = [], locked = [], closed = [];
     for (const [id, v] of Object.entries(items)) {
       const lesson = id.split('.')[0];
+      if (lesson !== 'l9' && !T.open(t).includes(lesson)) { closed.push(id); continue; }
       if (w.submitted[lesson]) { locked.push(id); continue; }
       if (v == null || v === '') delete w.items[id]; else w.items[id] = { v, by: 1, at: Date.now() };
       saved.push(id);
     }
-    write(TK, t); return { saved, locked };
+    write(TK, t); return { saved, locked, closed };
   },
   submit(week, lesson) { const t = T.get(); const w = t.work[week] || (t.work[week] = { items: {}, submitted: {} }); if (!w.submitted[lesson]) w.submitted[lesson] = Date.now(); write(TK, t); },
 };
@@ -106,6 +112,8 @@ export function trialFill(week, map) {
   for (const [id, it] of Object.entries(map)) if (!w.items[id] && !w.submitted[id.split('.')[0]]) w.items[id] = { v: it.v, by: it.by, at: Date.now() };
   write(TK, t); return T.state(week);
 }
+/** Пробный режим: «преподаватель открыл занятие». */
+export function trialOpen(n) { const t = T.get(); t.open = [...new Set([...T.open(t), 'l' + n])].sort(); write(TK, t); }
 export function resetTrial() { try { localStorage.removeItem(TK); } catch (e) { /* нет хранилища */ } }
 
 /* ---------- действия студента ---------- */
@@ -134,10 +142,11 @@ export async function requestAccess(lang) {
 }
 /** Пробный режим: «преподаватель одобрил». */
 export function trialApprove() { const t = T.get(); t.access = 'approved'; write(TK, t); }
-export async function state(week) { return trial ? T.state(week) : call('nanoState', { student: student(), week }); }
+/** view — на какой странице студент ('team', 'home', 'w1/2'): преподаватель видит это в кабинете. */
+export async function state(week, view) { return trial ? T.state(week) : call('nanoState', { student: student(), week, view }); }
 export async function join(team, week) { if (trial) { T.join(team); return T.state(week); } return call('nanoJoin', { student: student(), team, week }); }
 export async function setDrug(drug, week) { if (trial) { T.drug(drug); return T.state(week); } return call('nanoDrug', { student: student(), drug, week }); }
-export async function save(week, items) { if (trial) { const r = T.save(week, items); return { ...T.state(week), ...r }; } return call('nanoSave', { student: student(), week, items }); }
+export async function save(week, items, view) { if (trial) { const r = T.save(week, items); return { ...T.state(week), ...r }; } return call('nanoSave', { student: student(), week, items, view }); }
 export async function submit(week, lesson) { if (trial) { T.submit(week, lesson); return T.state(week); } return call('nanoSubmit', { student: student(), week, lesson }); }
 
 /* ---------- преподаватель ---------- */

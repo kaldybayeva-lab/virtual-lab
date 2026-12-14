@@ -5,6 +5,7 @@
 // и правилам ТБ (docs/source/safety-rules-ru.md).
 // Тексты — объекты {ru, kk, en}: в демо они переключаются вместе с языком панели.
 import { formatCode, luhnDigit } from '../app/code.js';
+import { OBJECTS } from '../nano/data/week1.js';
 
 const L = (ru, kk, en) => ({ ru, kk, en });
 const MARK = { ru: ' (пример)', kk: ' (мысал)', en: ' (example)' };
@@ -27,6 +28,10 @@ const STUDENTS = [
   { id: 'demo-13', group: 'ФП-41', code: '44137461', label: label('Н', 'N'), lang: 'ru' },
   { id: 'demo-14', group: 'ФП-41', code: '44171593', label: label('О', 'O'), lang: 'kk' },
   { id: 'demo-15', group: 'ФП-41', code: '44123685', label: label('П', 'P'), lang: 'kk' },
+  { id: 'demo-16', group: 'ФП-41', code: '44159028', label: label('Р', 'R'), lang: 'kk' },
+  { id: 'demo-17', group: 'ФП-41', code: '44114783', label: label('С', 'S'), lang: 'kk' },
+  { id: 'demo-18', group: 'ФП-41', code: '44190361', label: label('Т', 'T'), lang: 'ru' },
+  { id: 'demo-19', group: 'ФП-41', code: '44142859', label: label('У', 'U'), lang: 'kk' },
 ].map((s) => ({ ...s, name: s.code }));
 
 /** Коды, выданные, но ещё не использованные (в демо — группа Х-32). */
@@ -213,9 +218,7 @@ export function buildDemoData(now = Date.now()) {
   for (const sid of ['demo-1', 'demo-2', 'demo-3', 'demo-4', 'demo-5', 'demo-6', 'demo-8', 'demo-9']) req(sid, 'access', '', [], 'approved', 9 * day + 2 * h, { decideAfter: 40 * 60000 });
   req('demo-7', 'access', '', [], 'pending', 35 * 60000);
   // доступ в комнату «Нанотехнология»: один уже одобрен, четверо своих ждут, и один «гость» из другой группы
-  req('demo-10', 'access', 'room-nano', [], 'approved', 2 * day, { decideAfter: 10 * 60000 });
-  req('demo-11', 'access', 'room-nano', [], 'pending', 4 * 60000);
-  req('demo-12', 'access', 'room-nano', [], 'pending', 3.5 * 60000);
+  for (const k of [10, 11, 12, 15, 16, 17, 18, 19]) req('demo-' + k, 'access', 'room-nano', [], 'approved', 2 * day, { decideAfter: 10 * 60000 });
   req('demo-13', 'access', 'room-nano', [], 'pending', 3 * 60000);
   req('demo-14', 'access', 'room-nano', [], 'pending', 2 * 60000);
   req('demo-3', 'access', 'room-nano', [], 'pending', 60000);
@@ -302,7 +305,33 @@ export function buildDemoData(now = Date.now()) {
     ...STUDENTS.map((s, i) => ({ code: s.code, group: s.group, createdAt: now - 12 * day + i * 60000, usedAt: s.id === 'demo-15' ? null : now - 9 * day - 2 * h + i * 300000 })),
     ...SPARE.map((c, i) => ({ code: c, group: 'Х-32', createdAt: now - 12 * day + (STUDENTS.length + i) * 60000, usedAt: null })),
   ];
-  return { requests, reports, settings, codes };
+  /* ---- комната «Нанотехнология»: группа ФП-41 — две команды и один студент без команды ---- */
+  const code = (k) => S['demo-' + k].code;
+  const right = (o) => (o.d[0] === 'no' ? { d: 'no' } : { d: o.d[0], c: o.c[0], o: o.o[0] });
+  const wrong = (o) => ({ d: ['0D', '1D', '2D', '3D'].find((d) => !o.d.includes(d)), c: o.c[0] || 'org', o: o.o[0] || 'eng' });
+  const fillObjs = (members, count, bad, ago) => {
+    const items = {};
+    OBJECTS.slice(0, count).forEach((o, i) => { items[o.id] = { v: bad.includes(o.n) ? wrong(o) : right(o), by: members[i % members.length], at: now - ago - (count - i) * 40000 }; });
+    return items;
+  };
+  const t1 = [code(10), code(11), code(12)];
+  const t2 = [code(16), code(17), code(18), code(19)];
+  const nano = {
+    groups: [{
+      group: 'ФП-41',
+      cfg: { teams: 5, size: 5, open: ['w1.l1'] },
+      teams: [
+        { team: 1, drug: 'paclitaxel', members: t1, work: { w1: { items: fillObjs(t1, 18, [4, 9, 15], 12 * 60000), submitted: { l1: now - 12 * 60000 }, updatedAt: now - 12 * 60000 } } },
+        { team: 2, drug: '', members: t2, work: { w1: { items: fillObjs(t2, 11, [3], 40000), submitted: {}, updatedAt: now - 40000 } } },
+      ],
+      idle: [code(15)],
+      // «сколько секунд назад» — время пересчитывается при каждом запросе, чтобы пример оставался живым
+      seenAgo: { [code(10)]: { ago: 20000, v: 'home' }, [code(11)]: { ago: 12000, v: 'home' }, [code(16)]: { ago: 15000, v: 'w1/1' }, [code(17)]: { ago: 30000, v: 'w1/1' },
+        [code(18)]: { ago: 5 * 60000, v: 'w1/1' }, [code(19)]: { ago: 8000, v: 'w1/1' }, [code(15)]: { ago: 25000, v: 'team' } },
+    }],
+  };
+
+  return { nano, requests, reports, settings, codes };
 }
 
 /* ---------- «сервер» в памяти ---------- */
@@ -364,6 +393,36 @@ export function createDemoClient(now = Date.now()) {
       Object.assign(r, { status, comment: comment || '', decidedAt: Date.now() });
       return { id, status, decidedAt: r.decidedAt };
     },
+    nanoOverview: () => ({
+      groups: db.nano.groups.map((g) => ({ group: g.group, cfg: g.cfg, teams: g.teams, idle: g.idle,
+        seen: Object.fromEntries(Object.entries(g.seenAgo).map(([c, x]) => [c, { t: Date.now() - x.ago, v: x.v }])) })),
+      now: Date.now(),
+    }),
+    nanoConfig: ({ group, teams, size, lesson, on }) => {
+      const g = db.nano.groups.find((x) => x.group === group);
+      if (!g) throw Object.assign(new Error('bad_request'), { code: 'bad_request' });
+      if (teams !== undefined) g.cfg.teams = teams;
+      if (size !== undefined) g.cfg.size = size;
+      if (lesson !== undefined) g.cfg.open = on ? [...new Set([...g.cfg.open, lesson])].sort() : g.cfg.open.filter((x) => x !== lesson);
+      return { group, cfg: g.cfg };
+    },
+    nanoMove: ({ code, team }) => {
+      for (const g of db.nano.groups) {
+        const had = g.idle.includes(code) || g.teams.some((tm) => tm.members.includes(code));
+        if (!had) continue;
+        g.idle = g.idle.filter((c) => c !== code);
+        for (const tm of g.teams) tm.members = tm.members.filter((c) => c !== code);
+        if (!team) g.idle.push(code);
+        else {
+          let tm = g.teams.find((x) => x.team === team);
+          if (!tm) { tm = { team, drug: '', members: [], work: {} }; g.teams.push(tm); g.teams.sort((a, b) => a.team - b.team); }
+          tm.members.push(code);
+        }
+      }
+      return {};
+    },
+    nanoSetDrug: ({ group, team, drug }) => { const g = db.nano.groups.find((x) => x.group === group); const tm = g && g.teams.find((x) => x.team === team); if (tm) tm.drug = drug || ''; return {}; },
+    nanoReopen: ({ group, team, week, lesson }) => { const g = db.nano.groups.find((x) => x.group === group); const tm = g && g.teams.find((x) => x.team === team); if (tm && tm.work[week]) delete tm.work[week].submitted[lesson]; return {}; },
     decideMany: ({ ids, status }) => {
       const done = [];
       for (const r of db.requests) if ((ids || []).includes(r.id) && r.status === 'pending') { Object.assign(r, { status, comment: '', decidedAt: Date.now() }); done.push(r.id); }

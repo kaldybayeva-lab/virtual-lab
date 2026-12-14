@@ -221,3 +221,40 @@ table.mx td .gnum{font-size:18px}
 /* Заявки на доступ в комнату: одобрить всех сразу */
 .waitbar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-bottom:12px;border-color:var(--accent)}
 .waitbar .grow{flex:1 1 220px;min-width:0}
+
+/* Комнаты (предметы): переключатель над вкладками */
+.rooms{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 -6px}
+.room{font:600 15px var(--f-body);min-height:44px;padding:8px 16px;border-radius:999px;border:1px solid var(--line-2);background:var(--panel);color:var(--muted);cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.room.on{border-color:var(--accent);color:var(--ink);box-shadow:inset 0 0 0 1px var(--accent)}
+.room .cnt{min-width:22px;padding:1px 7px;border-radius:999px;background:var(--rust-soft);color:var(--rust);font:700 12.5px var(--f-body);text-align:center}
+/* Комната «Нанотехнология»: группы и команды */
+.ngroup{margin:0 0 28px}
+.nhead{align-items:baseline;gap:6px 14px;margin-bottom:8px}
+.nhead h2{margin:0}
+.ncfg{display:grid;gap:10px;margin:0 0 14px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--soft)}
+.nline{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+.nline .f{flex-direction:row;align-items:center;gap:8px;margin:0}
+.nline select{min-height:40px}
+.lessonsw.on{border-color:var(--good);color:var(--good);background:var(--good-soft)}
+.nteams{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:12px;align-items:start}
+.nteam h3{margin:0;font-size:18px}
+.nteam .scroll{overflow-x:auto;margin:10px 0 6px}
+table.nmem{border-collapse:collapse;width:100%;font-size:14px}
+table.nmem th{font:600 12px var(--f-body);color:var(--muted);text-align:left;padding:4px 8px 4px 0;white-space:nowrap}
+table.nmem td{padding:6px 8px 6px 0;border-top:1px solid var(--line);vertical-align:middle}
+table.nmem td.num{color:var(--muted);width:1%}
+table.nmem td.nm{min-width:130px}
+table.nmem select{min-height:36px;padding:2px 6px}
+.pres{display:inline-flex;align-items:center;gap:7px;color:var(--muted);white-space:nowrap}
+.pres .dot{width:9px;height:9px;border-radius:50%;background:var(--line-2);flex:none}
+.pres.on{color:var(--ink)}
+.pres.on .dot{background:var(--good);box-shadow:0 0 0 3px var(--good-soft)}
+.nlesson{border-top:1px solid var(--line);padding:8px 0 2px}
+.nlesson .row{gap:6px 10px;align-items:center}
+.nansbox{overflow-x:auto;margin:8px 0}
+table.nans{border-collapse:collapse;font-size:13.5px;width:100%}
+table.nans td,table.nans th{border-top:1px solid var(--line);padding:5px 8px 5px 0;text-align:left;vertical-align:top}
+table.nans th{font-weight:600;width:34%}
+.nans .ans{white-space:pre-wrap;overflow-wrap:anywhere}
+.okc{color:var(--good);font-weight:700}
+.noc{color:var(--bad);font-weight:700}

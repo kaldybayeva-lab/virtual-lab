@@ -271,3 +271,15 @@ table.roles th{letter-spacing:0;text-transform:none;font-size:14px;color:var(--i
 .pulse{flex:none;width:10px;height:10px;border-radius:50%;background:var(--cy);color:var(--cy);animation:gatepulse 1.8s ease-out infinite}
 @keyframes gatepulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,currentColor 55%,transparent)}100%{box-shadow:0 0 0 14px transparent}}
 @media (prefers-reduced-motion:reduce){.pulse{animation:none}}
+
+/* Выбор команды: заполненная — неактивна, своя — подсвечена */
+.teams button:disabled{cursor:default;opacity:.45}
+.teams button.mine{box-shadow:inset 0 0 0 1px var(--cy2)}
+/* Закрытое занятие: преподаватель ещё не открыл */
+.lesson.locked{cursor:default}
+.lesson.locked:hover{transform:none;background:var(--soft);box-shadow:inset 0 0 0 1px var(--line)}
+.lesson.locked .limg{filter:grayscale(1) brightness(.6);opacity:.7}
+.lesson.locked:hover .limg{transform:none}
+.lesson.locked .t{color:var(--mut)}
+.lesson.locked .s{display:block;font-size:12.5px;color:var(--dim);margin-top:6px}
+.lesson.locked .linkbtn{margin-top:8px;font-size:12.5px;text-align:left}
