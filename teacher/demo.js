@@ -321,7 +321,14 @@ export function buildDemoData(now = Date.now()) {
       group: 'ФП-41',
       cfg: { teams: 5, size: 5, open: ['w1.l1'] },
       teams: [
-        { team: 1, drug: 'paclitaxel', members: t1, work: { w1: { items: fillObjs(t1, 18, [4, 9, 15], 12 * 60000), submitted: { l1: now - 12 * 60000 }, updatedAt: now - 12 * 60000 } } },
+        { team: 1, drug: 'paclitaxel', members: t1, work: { w1: {
+          items: { ...fillObjs(t1, 18, [4, 9, 15], 12 * 60000),
+            'l9.hw1': { v: 'https://doi.org/10.1016/example-1 — ПЭГ-ПЛА мицеллалары паклитакселді Cremophor-сыз ерітеді.', by: t1[0], at: now - 3 * h },
+            'l9.hw2': { v: 'Wikipedia: Paclitaxel', by: t1[1], at: now - 2 * h },
+            'l9.hw3': { v: 'https://doi.org/10.1016/example-3 — альбумин нанобөлшектері (Abraxane) аллергиялық реакцияны азайтады.', by: t1[2], at: now - 40 * 60000 } },
+          submitted: { l1: now - 12 * 60000 },
+          review: { 'l9.hw1': { st: 'ok', c: '', at: now - 2 * h }, 'l9.hw3': { st: 'fixed', c: 'Сілтеме ашылмайды — дұрысын қойыңыз.', at: now - 40 * 60000 } },
+          updatedAt: now - 12 * 60000 } } },
         { team: 2, drug: '', members: t2, work: { w1: { items: fillObjs(t2, 11, [3], 40000), submitted: {}, updatedAt: now - 40000 } } },
       ],
       idle: [code(15)],
@@ -422,6 +429,13 @@ export function createDemoClient(now = Date.now()) {
       return {};
     },
     nanoSetDrug: ({ group, team, drug }) => { const g = db.nano.groups.find((x) => x.group === group); const tm = g && g.teams.find((x) => x.team === team); if (tm) tm.drug = drug || ''; return {}; },
+    nanoReview: ({ group, team, week, id, status, comment }) => {
+      const g = db.nano.groups.find((x) => x.group === group); const tm = g && g.teams.find((x) => x.team === team); const w = tm && tm.work[week];
+      if (!w || !w.items[id]) throw Object.assign(new Error('not_found'), { code: 'not_found' });
+      w.review = w.review || {};
+      if (status) w.review[id] = { st: status, c: status === 'redo' ? String(comment || '').slice(0, 500) : '', at: Date.now() }; else delete w.review[id];
+      return { id, status };
+    },
     nanoReopen: ({ group, team, week, lesson }) => { const g = db.nano.groups.find((x) => x.group === group); const tm = g && g.teams.find((x) => x.team === team); if (tm && tm.work[week]) delete tm.work[week].submitted[lesson]; return {}; },
     decideMany: ({ ids, status }) => {
       const done = [];

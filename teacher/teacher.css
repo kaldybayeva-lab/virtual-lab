@@ -258,3 +258,10 @@ table.nans th{font-weight:600;width:34%}
 .nans .ans{white-space:pre-wrap;overflow-wrap:anywhere}
 .okc{color:var(--good);font-weight:700}
 .noc{color:var(--bad);font-weight:700}
+
+/* Домашнее задание: проверка у каждого студента отдельно */
+.nhw{border-top:1px solid var(--line);padding:10px 0;display:grid;gap:6px;font-size:14px}
+.nhw:first-child{border-top:0}
+.nhw .ans{white-space:pre-wrap;overflow-wrap:anywhere}
+.nhwact{gap:6px 8px;align-items:center}
+.nhwact input{flex:1 1 100%;order:-1;min-width:0;min-height:40px} /* комментарий — отдельной строкой над кнопками */

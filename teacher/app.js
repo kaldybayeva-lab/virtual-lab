@@ -33,7 +33,7 @@ const st = {
   theme: ['auto', 'light', 'dark'].includes(ls.get(KEY.theme)) ? ls.get(KEY.theme) : 'auto',
   mode: 'login', token: '', tab: 'requests', loading: false, lastUpdate: 0,
   room: ['organic', 'polymer', 'nano'].includes(ls.get(KEY.room)) ? ls.get(KEY.room) : 'organic', // у каждой комнаты свои вкладки
-  nano: null, nanoErr: '', nanoSkew: 0, nanoAt: 0, nanoBusy: false, nanoOpen: new Set(), nanoAsk: '',
+  nano: null, nanoErr: '', nanoSkew: 0, nanoAt: 0, nanoBusy: false, nanoOpen: new Set(), nanoAsk: '', nanoDrafts: {},
   requests: [], reports: [], students: [], studentsAccess: 'all', settings: null, draft: null, dirty: false,
   bulkBusy: false,
   f: { kind: '', status: 'pending', group: '', lab: '', grade: '', q: '', sgroup: '', lgroup: '', cgroup: '', cnew: '' },
@@ -794,7 +794,7 @@ function viewNano() {
   return head + nanoView({
     data: st.nano, now: Date.now() - st.nanoSkew, lang: st.lang, t, tv, esc, tr,
     who: (code) => whoHtml(code), ago: fmtAgo, time: (ms) => new Date(ms).toLocaleTimeString(LOCALE[st.lang], { hour: '2-digit', minute: '2-digit' }),
-    open: st.nanoOpen, ask: st.nanoAsk, busy: st.nanoBusy,
+    open: st.nanoOpen, ask: st.nanoAsk, drafts: st.nanoDrafts, busy: st.nanoBusy,
     old: !(st.nano.groups || []).every((g) => g.cfg), // сервер до 1.4.2 настроек группы не отдаёт
   });
 }
@@ -1108,6 +1108,13 @@ document.addEventListener('click', (ev) => {
     case 'nanoAns':
       if (st.nanoOpen.has(v)) st.nanoOpen.delete(v); else st.nanoOpen.add(v);
       render(); break;
+    case 'nanoReview': {
+      // Домашнее задание одного студента: зачесть, вернуть на доработку (с комментарием) или снять решение.
+      const dk = el.dataset.dk || '';
+      const data = { group: el.dataset.grp, team: Number(el.dataset.team), week: 'w1', id, status: v || '', comment: v === 'redo' ? (st.nanoDrafts[dk] || '').trim() : '' };
+      if (v === 'redo') delete st.nanoDrafts[dk];
+      nanoDo('nanoReview', data, t(v === 'ok' ? 'nvHwOk' : v === 'redo' ? 'nvHwRedo' : 'nvSaved')); break;
+    }
     case 'nanoAsk':
       st.nanoAsk = v; render(); break;
     case 'nanoAskNo':
@@ -1183,6 +1190,7 @@ main.addEventListener('submit', (ev) => {
 main.addEventListener('input', (ev) => {
   const el = ev.target;
   if (el.dataset.nm) names.set(el.dataset.nm, el.value); // только в этом браузере
+  else if (el.dataset.nrc) st.nanoDrafts[el.dataset.nrc] = el.value; // комментарий к домашнему заданию, пока не отправлен
   else if (el.form && el.form.id === 'codesForm') st.newCode[el.name] = el.value;
   else if (el.dataset.draft) st.drafts[el.dataset.draft] = el.value;
   else if (el.dataset.g && st.gradeDraft) st.gradeDraft[el.dataset.g] = el.value;

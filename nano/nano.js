@@ -55,6 +55,19 @@ const maxSize = () => (st && st.maxSize) || 5;
 const isOpen = (n) => !st || !Array.isArray(st.open) || st.open.includes('l' + n);
 /** На какой странице студент — для «кто что делает» в кабинете преподавателя. */
 const viewName = () => { const r = route(); if (st && (!st.team || choosing)) return 'team'; return r.name === 'lesson' ? WEEK + '/' + r.n : 'home'; };
+const isHw = (id) => /^l9\.hw[1-9]$/.test(id);
+/** Ключ своего домашнего задания: ответ, который написал этот студент; если его ещё нет — свой номер или свободный ключ. */
+function myHwId() {
+  const it = items();
+  const own = Object.keys(it).find((id) => isHw(id) && it[id].by === st.index);
+  if (own) return own;
+  const mine = 'l9.hw' + st.index;
+  if (!it[mine] && st.index >= 1 && st.index <= 9) return mine;
+  for (let n = 1; n <= 9; n++) if (!it['l9.hw' + n]) return 'l9.hw' + n;
+  return mine;
+}
+/** Решение преподавателя по ответу: {st: 'ok' | 'redo' | 'fixed', c: комментарий} или null. */
+const reviewOf = (id) => (st && st.work && st.work.review && st.work.review[id]) || null;
 const objOwner = (o) => ((o.n - 1) % Math.max(1, st.size)) + 1;
 const canEdit = (id, owner, lesson) => !submitted(lesson) && (owner === st.index || owner === 0 || takeover.has(id) || author(id) === st.index);
 const textFilled = (id) => String(val(id) || '').trim().length >= 3;
@@ -319,7 +332,9 @@ function pageHome() {
   }).join('');
   const nOpen = [1, 2, 3].filter(isOpen).length;
   const weeks = WEEKS.map((w, i) => `<li class="week${i === 0 && nOpen ? ' open' : ''}"><span class="n">${i + 1}</span><span class="grow"><span class="t">${esc(tr(w))}</span><br><span class="s">${i === 0 ? esc(nOpen === 3 ? t('weekOpen') : nOpen ? t('weekOpenN', { n: nOpen }) : t('closedHint')) : esc(t('soon'))}</span></span></li>`).join('');
-  return `<div class="phead"><div class="eyebrow">${esc(t('practice'))}</div><h1>${esc(t('roomTitle'))}</h1></div>
+  const hwRv = reviewOf(myHwId());
+  const hwBack = hwRv && hwRv.st === 'redo' ? `<div class="note warn" role="alert" style="margin-bottom:18px"><b>${esc(t('hwRedoHome'))}</b>${hwRv.c ? ' ' + esc(hwRv.c) : ''} ${isOpen(3) ? `<a href="#/${WEEK}/3">${esc(t('hwGo'))}</a>` : ''}</div>` : '';
+  return `<div class="phead"><div class="eyebrow">${esc(t('practice'))}</div><h1>${esc(t('roomTitle'))}</h1></div>${hwBack}
   <section class="panel hi"><h2>${esc(t('myTeam'))}</h2><div class="hero">
     <div><div class="big">${esc(t('teamN', { n: st.team }))}</div></div>
     <div class="kv"><span>${esc(t('drug'))}</span><b>${d ? esc(tr(d.name)) : esc(t('drugNone'))}</b></div>
@@ -453,8 +468,11 @@ DYN.l3 = () => {
   if (!d) return `<section class="panel hi"><h2>${esc(t('stepTitle'))}</h2><div class="note warn">${esc(t('needDrug'))}</div><p style="margin-top:14px"><a class="btn pri" href="#/${WEEK}/2">${esc(t('lessonN', { n: 2 }))} ${ICON.arrow}</a></p></section>`;
   const m = val('l2.m'); const mOk = m != null && m !== '' && massOk(d, m);
   const nv = val('l3.n') || {}; const nOk = nv.a != null && nv.a !== '' ? moleculesOk(d, nv) : null;
-  const hwId = 'l9.hw' + st.index; // домашнее задание — вне занятия: его дописывают и после сдачи шага
-  const others = Object.keys(items()).filter((id) => /^l9\.hw\d$/.test(id) && id !== hwId).map((id) => `<p class="small"><span class="tag">${esc(t('memberN', { n: id.slice(5) }))}</span> <span class="ans">${esc(items()[id].v)}</span></p>`).join('');
+  const hwId = myHwId(); // домашнее задание — вне занятия: его дописывают и после сдачи шага; преподаватель проверяет его у каждого отдельно
+  const rv = reviewOf(hwId);
+  const hwNote = !rv ? '' : rv.st === 'redo' ? `<div class="note warn" role="alert"><b>${esc(t('hwRedo'))}</b>${rv.c ? ': ' + esc(rv.c) : ''}</div>`
+    : rv.st === 'fixed' ? `<div class="note">${esc(t('hwFixed'))}</div>` : `<div class="note good">✓ ${esc(t('hwOk'))}</div>`;
+  const others = Object.keys(items()).filter((id) => isHw(id) && id !== hwId).map((id) => `<p class="small"><span class="tag">${esc(t('memberN', { n: items()[id].by || id.slice(5) }))}</span> <span class="ans">${esc(items()[id].v)}</span></p>`).join('');
   return `<section class="panel hi"><div class="eyebrow">${esc(t('passport'))} · 1 / 10</div><h2 style="margin-top:6px">${esc(t('stepTitle'))} — ${esc(tr(d.name))}</h2>
     ${submitted('l3') ? `<div class="note good">${esc(t('passportDone'))}</div>` : ''}
     <div class="part" data-part="l3.find"><div class="hd"><h3>${esc(t('findTitle'))}</h3><span class="tag ${mOk ? 'done' : ''}">${mOk ? '✓' : '…'}</span></div><p class="mut">M = <b class="strongc">${m != null && m !== '' ? esc(m) : '—'}</b> ${esc(t('gmol'))} <span class="small">(${esc(t('fromL2'))})</span></p></div>
@@ -462,7 +480,7 @@ DYN.l3 = () => {
     ${partBox('l3.pain', 'l3', t('ppTitle'), esc(t('ppText')), (edit) => textArea('l3.pain', edit, false), partOwner('l3.pain'))}
     ${partBox('l3.sum', 'l3', t('psTitle'), esc(t('psText')), (edit) => textArea('l3.sum', edit, false), 0)}
     ${submitBlock('l3', t('submit3'))}
-    <div class="part mine" data-part="l9.hw"><div class="hd"><h3>${esc(t('hwTitle'))}</h3><span class="tag me">${esc(t('each'))}</span></div><p class="mut">${esc(t('hwText'))}</p><textarea data-id="${hwId}" data-hw="1" placeholder="${esc(t('answerPh'))}" maxlength="1500">${esc(val(hwId) || '')}</textarea>${others}</div>
+    <div class="part mine" data-part="l9.hw"><div class="hd"><h3>${esc(t('hwTitle'))}</h3><span class="tag me">${esc(t('each'))}</span></div><p class="mut">${esc(t('hwText'))}</p>${hwNote}<textarea data-id="${hwId}" data-hw="1" placeholder="${esc(t('answerPh'))}" maxlength="1500"${rv && rv.st === 'ok' ? ' disabled' : ''}>${esc(val(hwId) || '')}</textarea>${api.trial && items()[hwId] && (!rv || rv.st === 'fixed') ? `<p class="row" style="margin-top:8px"><button type="button" class="linkbtn" data-act="trialRedo" data-v="${hwId}">${esc(t('trialRedo'))}</button><button type="button" class="linkbtn" data-act="trialOk" data-v="${hwId}">${esc(t('trialOk'))}</button></p>` : ''}${others}</div>
   </section>`;
 };
 
@@ -521,6 +539,7 @@ async function act(a, v, el) {
   if (a === 'changeTeam') { choosing = true; render(); poll(); return; }
   if (a === 'stayTeam') { choosing = false; render(); return; }
   if (a === 'trialOpen') { api.trialOpen(+v); await load(true); render(); return; }
+  if (a === 'trialRedo' || a === 'trialOk') { await flush(); api.trialReview(WEEK, v, a === 'trialOk' ? 'ok' : 'redo', a === 'trialOk' ? '' : t('trialRedoText')); await load(true); update(); return; }
   if (a === 'quiz') { const inp = document.querySelector('[data-quiz="q1"]'); quiz.q1 = inp.value; quiz.q1tried = true; quiz.q1ok = Number(String(inp.value).replace(/\s/g, '')) === 800; ls.set('vlab_nano_quiz', quiz); update(); return; }
   if (a === 'q2') { quiz.q2 = v; ls.set('vlab_nano_quiz', quiz); update(); return; }
   if (a === 'mine') { mineOnly = v === '1'; update(); return; }

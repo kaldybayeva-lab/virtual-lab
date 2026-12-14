@@ -87,7 +87,7 @@ const T = {
     // В пробе: команда 2 уже заполнена (5 из 5), открыто только первое занятие — остальные «открывает преподаватель».
     return { ok: true, trial: true, code: m.code, group: m.group, team: t.team, teams: [{ team: 1, size: 4, drug: 'doxorubicin' }, { team: 2, size: 5, drug: '' }].concat(t.team > 2 ? [{ team: t.team, size: 4, drug: t.drug }] : []),
       maxTeams: 5, maxSize: 5, open: T.open(t),
-      size: t.team ? 4 : 0, index: t.team ? 1 : 0, drug: t.drug, work: JSON.parse(JSON.stringify(w)), now: Date.now() };
+      size: t.team ? 4 : 0, index: t.team ? 1 : 0, drug: t.drug, work: JSON.parse(JSON.stringify({ review: {}, ...w })), now: Date.now() };
   },
   open(t) { return Array.isArray(t.open) ? t.open : ['l1']; },
   join(team) { const t = T.get(); if (team === 2) throw new NanoError('nano_full'); if (team > 5) throw new NanoError('nano_team'); t.team = team; write(TK, t); },
@@ -99,6 +99,9 @@ const T = {
       const lesson = id.split('.')[0];
       if (lesson !== 'l9' && !T.open(t).includes(lesson)) { closed.push(id); continue; }
       if (w.submitted[lesson]) { locked.push(id); continue; }
+      const rv = w.review && w.review[id];
+      if (rv && rv.st === 'ok') { locked.push(id); continue; }
+      if (rv && rv.st === 'redo' && v != null && v !== '' && JSON.stringify(v) !== JSON.stringify(w.items[id] && w.items[id].v)) rv.st = 'fixed';
       if (v == null || v === '') delete w.items[id]; else w.items[id] = { v, by: 1, at: Date.now() };
       saved.push(id);
     }
@@ -111,6 +114,11 @@ export function trialFill(week, map) {
   const t = T.get(); const w = t.work[week] || (t.work[week] = { items: {}, submitted: {} });
   for (const [id, it] of Object.entries(map)) if (!w.items[id] && !w.submitted[id.split('.')[0]]) w.items[id] = { v: it.v, by: it.by, at: Date.now() };
   write(TK, t); return T.state(week);
+}
+/** Пробный режим: «преподаватель вернул домашнее задание на доработку» (или зачёл). */
+export function trialReview(week, id, status, comment) {
+  const t = T.get(); const w = t.work[week]; if (!w || !w.items[id]) return;
+  w.review = w.review || {}; w.review[id] = { st: status, c: comment || '' }; write(TK, t);
 }
 /** Пробный режим: «преподаватель открыл занятие». */
 export function trialOpen(n) { const t = T.get(); t.open = [...new Set([...T.open(t), 'l' + n])].sort(); write(TK, t); }

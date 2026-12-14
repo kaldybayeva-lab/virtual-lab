@@ -14,7 +14,7 @@ export function onlineCount(g, now) {
 }
 
 /**
- * x: { data, now, lang, t, tv, esc, tr, who(code) → html, ago(ms), time(ms), open: Set, ask: строка-ключ, busy, old }
+ * x: { data, now, lang, t, tv, esc, tr, who(code) → html, ago(ms), time(ms), open: Set, ask: строка-ключ, drafts: {ключ: комментарий}, busy, old }
  * old — сервер прежней версии: настроек группы и отметок «сейчас на сайте» он не отдаёт.
  */
 export function nanoView(x) {
@@ -105,6 +105,27 @@ export function nanoView(x) {
         if (n === 2) { const m = v('l2.m'); return `M = ${m != null && m !== '' ? esc(m) : '—'} ${d && m != null && m !== '' ? mark(massOk(d, m)) : ''}`; }
         const nv = v('l3.n'); return `N = ${nv && nv.a ? esc(nv.a) + ' × 10^' + esc(nv.e) : '—'} ${d && nv && nv.a ? mark(moleculesOk(d, nv)) : ''}`;
       };
+      // Домашнее задание: у каждого участника своё, преподаватель проверяет каждое отдельно от команды.
+      const rev = w.review || {};
+      const hwIds = Object.keys(it).filter((id) => /^l9\.hw[1-9]$/.test(id)).sort();
+      const hwOf = (code) => hwIds.find((id) => String(it[id].by) === code);
+      const hwState = (id) => (rev[id] && rev[id].st) || 'wait';
+      const hwBadge = (id) => { const s = hwState(id); return `<span class="badge ${s === 'ok' ? 'approved' : s === 'redo' ? 'denied' : 'pending'}">${esc(t(s === 'ok' ? 'nvHwOk' : s === 'redo' ? 'nvHwRedo' : s === 'fixed' ? 'nvHwFixed' : 'nvHwWait'))}</span>`; };
+      const hwKey = key(9);
+      const hwOpen = x.open.has(hwKey);
+      const toCheck = hwIds.filter((id) => ['wait', 'fixed'].includes(hwState(id))).length;
+      const hwList = hwIds.map((id) => {
+        const s = hwState(id); const dk = hwKey + '|' + id;
+        return `<div class="nhw"><div class="row"><span class="grow">${x.who(it[id].by)}</span>${hwBadge(id)}<span class="small muted">${esc(x.time(it[id].at))}</span></div>
+          <div class="ans">${esc(it[id].v)}</div>${rev[id] && rev[id].c ? `<div class="small"><b>${esc(t('nvHwComment'))}:</b> ${esc(rev[id].c)}</div>` : ''}
+          <div class="row nhwact">${s !== 'ok' ? `<button class="b sm good" type="button" data-act="nanoReview" data-grp="${esc(g.group)}" data-team="${tm.team}" data-id="${id}" data-v="ok"${x.busy ? ' disabled' : ''}>✓ ${esc(t('nvHwAccept'))}</button>` : ''}
+            <input type="text" data-nrc="${esc(dk)}" maxlength="500" placeholder="${esc(t('nvHwCommentPh'))}" aria-label="${esc(t('nvHwCommentPh'))}" value="${esc(x.drafts[dk] || '')}">
+            <button class="b sm" type="button" data-act="nanoReview" data-grp="${esc(g.group)}" data-team="${tm.team}" data-id="${id}" data-v="redo" data-dk="${esc(dk)}"${x.busy ? ' disabled' : ''}>↩ ${esc(t('nvReturn'))}</button>
+            ${rev[id] ? `<button class="b sm link" type="button" data-act="nanoReview" data-grp="${esc(g.group)}" data-team="${tm.team}" data-id="${id}" data-v=""${x.busy ? ' disabled' : ''}>${esc(t('nvHwClear'))}</button>` : ''}</div></div>`;
+      }).join('');
+      const hwRow = `<div class="nlesson"><div class="row"><b>${esc(t('nvHw'))}</b><span class="small muted grow">${esc(tv('nvHwCount', { a: hwIds.length, b: tm.members.length }))}${toCheck ? ' · ' + esc(tv('nvHwToCheck', { n: toCheck })) : ''}</span>${hwIds.length ? `<button class="b sm link" type="button" data-act="nanoAns" data-v="${esc(hwKey)}" aria-expanded="${hwOpen}">${hwOpen ? '▾' : '▸'} ${esc(t('nvAnswers'))}</button>` : ''}</div>${hwOpen && hwIds.length ? `<div class="nansbox">${hwList}</div>` : ''}</div>`;
+      const hwMark = (code) => { const id = hwOf(code); if (!id) return '—'; const s = hwState(id); return s === 'ok' ? '✓' : s === 'redo' ? '↩' : s === 'fixed' ? '↻' : '…'; };
+
       const lessonRows = LESSONS.map((n) => {
         const k = key(n);
         const canOpen = started(n) || sub['l' + n];
@@ -118,14 +139,15 @@ export function nanoView(x) {
         const objs = OBJECTS.filter((o) => ((o.n - 1) % size) + 1 === i + 1);
         const parts = PARTS.map((p, k) => [p, k]).filter(([, k]) => ownerOf(k, size) === i + 1).map(([p]) => p.id);
         const part = [tv('nvObj', { a: objs.filter((o) => objectFilled(v(o.id))).length, b: objs.length })]
-          .concat(parts.length ? [tv('nvParts', { a: parts.filter(has).length, b: parts.length })] : []).join(' · ');
+          .concat(parts.length ? [tv('nvParts', { a: parts.filter(has).length, b: parts.length })] : [])
+          .concat(hwIds.length ? [t('nvHwShort') + ' ' + hwMark(code)] : []).join(' · ');
         return `<tr><td class="num">${i + 1}</td><td class="nm">${x.who(code)}</td><td>${presence(g, code, lastAt)}</td><td class="small muted">${esc(part)}</td><td>${teamSelect(g, code, tm.team)}</td></tr>`;
       }).join('');
 
       return `<article class="card pad nteam"><div class="row"><h3 class="grow">${esc(tv('nvTeamN', { n: tm.team }))} <span class="small muted">${tm.members.length}${cfg ? ' / ' + cfg.size : ''}</span></h3>
           <select data-ndrug="${tm.team}" data-grp="${esc(g.group)}" aria-label="${esc(rt('drug'))}"${x.busy ? ' disabled' : ''}><option value="">${esc(t('nvNoDrug'))}</option>${DRUGS.map((y) => `<option value="${y.id}"${tm.drug === y.id ? ' selected' : ''}>${esc(x.tr(y.name))}</option>`).join('')}</select></div>
         ${tm.members.length ? `<div class="scroll"><table class="nmem"><thead><tr><th>№</th><th class="nm">${esc(t('nvMember'))}</th><th>${esc(t('nvNow'))}</th><th>${esc(t('nvPart'))}</th><th>${esc(t('nvTeamCol'))}</th></tr></thead><tbody>${members}</tbody></table></div>` : ''}
-        ${lessonRows}</article>`;
+        ${lessonRows}${hwRow}</article>`;
     };
 
     const idleHtml = idle.length ? `<article class="card pad nteam"><h3>${esc(t('nvIdle'))} <span class="small muted">${idle.length}</span></h3>
