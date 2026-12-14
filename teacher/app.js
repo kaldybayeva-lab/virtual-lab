@@ -93,11 +93,13 @@ const roomName = (room) => (S['room_' + room] ? t('room_' + room) : room || '—
 /** Вкладки комнаты. «Коды» и «Настройки» — общие для всех комнат. */
 const ROOM_TABS = {
   organic: ['requests', 'reports', 'students', 'live', 'codes', 'settings'],
-  polymer: ['requests', 'codes', 'settings'],
+  polymer: ['requests', 'reports', 'codes', 'settings'],
   nano: ['teams', 'requests', 'codes', 'settings'],
 };
-/** Комната заявки: допуски и инструктаж — лаборатория органики; доступ — та комната, в которую просят. */
-const reqRoom = (r) => (r.kind === 'access' ? roomOf(r.lab) : 'organic');
+/** Комната заявки: допуски и инструктаж — комната работы; доступ — та комната, в которую просят. */
+/** Комната работы: lab-p… — «Полимеры», остальные — лаборатория органики. */
+const labRoom = (lab) => (/^lab-p\d/.test(String(lab || '')) ? 'polymer' : 'organic');
+const reqRoom = (r) => (r.kind === 'access' ? roomOf(r.lab) : labRoom(r.lab));
 /** Заявки выбранной комнаты. */
 const roomReqs = () => st.requests.filter((r) => reqRoom(r) === st.room);
 const tv = (k, vars) => Object.entries(vars).reduce((s, [a, b]) => s.split('{' + a + '}').join(b), t(k));
@@ -292,7 +294,7 @@ function viewRequests() {
   const list = filteredRequests();
   const mine = roomReqs();
   const nPend = mine.filter((r) => r.status === 'pending').length;
-  const lab = st.room === 'organic'; // допуски и инструктаж есть только в лаборатории; в других комнатах — заявки на доступ
+  const lab = st.room === 'organic' || st.room === 'polymer'; // допуски и инструктаж — в комнатах с лабораторными работами; в «Нано» — только заявки на доступ
   return `${topBar('requests')}
   <div class="chips" role="group">${chip('status', 'pending', t('filterPending') + ' (' + nPend + ')')}${chip('status', '', t('filterAll'))}${chip('status', 'approved', t('stApproved'))}${chip('status', 'denied', t('stDenied'))}</div>
   ${lab ? `<div class="chips" role="group">${chip('kind', '', t('all'))}${chip('kind', 'admission', t('kindAdmission'))}${chip('kind', 'briefing', t('kindBriefing'))}${chip('kind', 'access', t('kindAccess'))}</div>` : ''}
@@ -335,8 +337,10 @@ function reqCard(r) {
 }
 
 /* --- протоколы --- */
+/** Протоколы выбранной комнаты (по работе). */
+const roomReports = () => st.reports.filter((r) => labRoom(r.lab) === st.room);
 function filteredReports() {
-  return st.reports.filter((r) => (!st.f.group || r.group === st.f.group) && (!st.f.lab || r.lab === st.f.lab)
+  return roomReports().filter((r) => (!st.f.group || r.group === st.f.group) && (!st.f.lab || r.lab === st.f.lab)
     && (!st.f.grade || String(effGrade(r)) === st.f.grade) && matchQ(r));
 }
 
@@ -346,7 +350,7 @@ function viewReports() {
   if (st.report) return viewReport();
   const list = filteredReports();
   return `${topBar('reports')}
-  <div class="filters">${selectGroup(st.reports, 'group')}${selectLab(st.reports)}
+  <div class="filters">${selectGroup(roomReports(), 'group')}${selectLab(roomReports())}
     <label class="f">${esc(t('grade'))}<select data-f="grade"><option value="">${esc(t('anyGrade'))}</option>${['5', '4', '3', '2'].map((g) => `<option${st.f.grade === g ? ' selected' : ''}>${g}</option>`).join('')}</select></label>
     ${searchBox()}</div>
   <p class="small muted">${list.length} ${esc(t('reportsCount'))}</p>
@@ -1245,7 +1249,7 @@ document.addEventListener('visibilitychange', () => {
 async function loadManifest() {
   try {
     const m = await import('../labs/manifest.js');
-    const arr = [m.default, m.labs, m.manifest, m.LABS, m.MANIFEST].find((x) => Array.isArray(x) || (x && Array.isArray(x.labs)));
+    const arr = [m.ALL, m.default, m.labs, m.manifest, m.LABS, m.MANIFEST].find((x) => Array.isArray(x) || (x && Array.isArray(x.labs)));
     const list = Array.isArray(arr) ? arr : arr && arr.labs;
     if (!list || !list.length) return;
     const ok = (x) => x && typeof x === 'object' && x.ru && x.kk && x.en;
@@ -1254,7 +1258,8 @@ async function loadManifest() {
       return e ? { ...fb, title: ok(e.title) ? e.title : fb.title } : fb;
     });
     for (const e of list) {
-      if (e && e.id && !merged.some((x) => x.id === e.id) && ok(e.title)) merged.push({ id: e.id, number: e.number || e.id.replace('lab-', ''), title: e.title });
+      // у работ «Полимеров» номер для показа — display («Вводное», «1»): их number (00, 01) совпадает с номерами органики
+      if (e && e.id && !merged.some((x) => x.id === e.id) && ok(e.title)) merged.push({ id: e.id, number: e.dir ? (e.display || e.number) : (e.number || e.id.replace('lab-', '')), title: e.title });
     }
     labs = merged;
     render();

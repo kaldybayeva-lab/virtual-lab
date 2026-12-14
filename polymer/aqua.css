@@ -1,0 +1,115 @@
+/* Комната «Полимеры» — акварель (макет AquaRoom, 12.2026).
+   Подключается только в polymer.html поверх app/tokens.css и app/styles.css: меняет токены и облик компонентов,
+   раскладку не трогает. Бумага цвета слоновой кости, синяя акварель пятнами, заголовки — Cormorant Garamond,
+   текст — Nunito, рукописные пометки (номер шага, часы, подписи) — Caveat. Все три шрифта с казахскими буквами.
+   Тёмная тема — та же акварель ночью: густая синь вместо бумаги, пятна приглушены. */
+
+html[data-room="polymer"]{
+  --paper:#FBF9F4; --panel:#FFFFFF; --soft:#F2EFE7; --soft-2:#F6F3EC; --scene:#FFFFFF; --tile-line:rgba(20,48,107,.12);
+  --ink:#14213D; --muted:#4A5672; --faint:#717C95; --line:rgba(20,48,107,.16); --line-2:rgba(20,48,107,.3);
+  --accent:#1F4FA8; --accent-soft:#E7EEFA; --accent-ink:#FFFFFF; --accent-2:#1F5BC4;
+  --rust:#A8641C; --rust-soft:#FBEFDF; --ochre:#A8641C;
+  --warn:#A8641C; --warn-soft:#FBEFDF; --bad:#B3323B; --bad-soft:#FBE7E8; --good:#2A7A4C; --good-soft:#E3F1E7;
+  --band:transparent; --band-ink:#14213D; --band-soft:#1F5BC4; --band-text:#4A5672; --band-pink:#1F5BC4;
+  --wash-a:1; --num:#6E8FC6; --shade:rgba(20,48,107,.10);
+  --f-display:"Cormorant Garamond",Georgia,"Times New Roman",serif;
+  --f-body:"Nunito",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --f-hand:"Caveat","Segoe Print",cursive;
+}
+@media (prefers-color-scheme:dark){html[data-room="polymer"]:not([data-theme="light"]){
+  --paper:#0F1729; --panel:#16203A; --soft:#1A2542; --soft-2:#17213B; --scene:#16203A; --tile-line:rgba(200,215,245,.12);
+  --ink:#E9EEF8; --muted:#AEB9D1; --faint:#7E8AA6; --line:rgba(200,215,245,.16); --line-2:rgba(200,215,245,.3);
+  --accent:#8FB6F2; --accent-soft:#1E2E52; --accent-ink:#0B1630; --accent-2:#A9C8F7;
+  --rust:#E3A65C; --rust-soft:#3A2A16; --ochre:#E3A65C;
+  --warn:#E3A65C; --warn-soft:#3A2A16; --bad:#FF8E93; --bad-soft:#3D1A1F; --good:#7FD3A3; --good-soft:#123227;
+  --band-ink:#E9EEF8; --band-soft:#A9C8F7; --band-text:#AEB9D1; --band-pink:#A9C8F7;
+  --wash-a:.32; --num:#7E9DD3; --shade:rgba(0,0,0,.3)}}
+html[data-room="polymer"][data-theme="dark"]{
+  --paper:#0F1729; --panel:#16203A; --soft:#1A2542; --soft-2:#17213B; --scene:#16203A; --tile-line:rgba(200,215,245,.12);
+  --ink:#E9EEF8; --muted:#AEB9D1; --faint:#7E8AA6; --line:rgba(200,215,245,.16); --line-2:rgba(200,215,245,.3);
+  --accent:#8FB6F2; --accent-soft:#1E2E52; --accent-ink:#0B1630; --accent-2:#A9C8F7;
+  --rust:#E3A65C; --rust-soft:#3A2A16; --ochre:#E3A65C;
+  --warn:#E3A65C; --warn-soft:#3A2A16; --bad:#FF8E93; --bad-soft:#3D1A1F; --good:#7FD3A3; --good-soft:#123227;
+  --band-ink:#E9EEF8; --band-soft:#A9C8F7; --band-text:#AEB9D1; --band-pink:#A9C8F7;
+  --wash-a:.32; --num:#7E9DD3; --shade:rgba(0,0,0,.3)}
+
+/* акварельные пятна вверху страницы */
+html[data-room="polymer"] body{position:relative;font-size:16.5px}
+html[data-room="polymer"] body::before{content:"";position:absolute;left:0;right:0;top:0;height:900px;z-index:-1;pointer-events:none;
+  background:url(media/wash.svg) center top/cover no-repeat;opacity:var(--wash-a)}
+html[data-room="polymer"] h1{font-family:var(--f-display);font-weight:600;letter-spacing:-.005em;font-size:clamp(32px,5vw,48px);line-height:1.05}
+html[data-room="polymer"] h2{font-family:var(--f-display);font-weight:600;letter-spacing:0;font-size:clamp(25px,3.4vw,34px)}
+html[data-room="polymer"] h3{font-family:var(--f-display);font-weight:600;font-size:23px;line-height:1.2}
+html[data-room="polymer"] .eyebrow{font:700 12.5px/1.5 var(--f-body);letter-spacing:.16em;text-transform:uppercase;color:var(--accent-2)}
+
+/* шапка без полосы: строка над тонкой линией */
+html[data-room="polymer"] .top{background:none;box-shadow:none;clip-path:none;color:var(--ink);border-bottom:1px solid var(--line);padding:12px 0}
+html[data-room="polymer"] .top a[href="./index.html"]{background:none!important;color:var(--ink)!important;padding:6px 4px!important;font-size:16px!important}
+html[data-room="polymer"] .brand .logo{display:none}
+html[data-room="polymer"] .brand b{font:600 22px/1.2 var(--f-display);color:var(--ink)}
+html[data-room="polymer"] .top .seg{background:none;padding:0;gap:0}
+html[data-room="polymer"] .top .seg .b{border:0;box-shadow:none;background:none;color:var(--faint);font:700 14px/1 var(--f-body);letter-spacing:.1em;text-transform:uppercase;padding:6px 10px;min-height:44px;border-radius:0}
+html[data-room="polymer"] .top .seg .b.on{background:none;color:var(--accent-2);text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:7px;font-weight:800}
+html[data-room="polymer"] .top .seg .b:hover:not(:disabled){color:var(--ink)}
+html[data-room="polymer"] .b.themebtn{width:44px;min-height:44px;border-radius:50%;border:1px solid var(--line-2);background:transparent;color:var(--ink)}
+html[data-room="polymer"] .b.themebtn:hover{background:var(--soft)}
+
+/* главная комнаты: заголовок на бумаге и акварельный рисунок */
+html[data-room="polymer"] .hero{background:none;box-shadow:none;clip-path:none;color:var(--ink);padding:44px 0 40px;margin-bottom:30px;gap:24px 48px}
+html[data-room="polymer"] .hero h1{color:var(--ink);font-weight:600;font-size:clamp(40px,6.2vw,68px);line-height:1;letter-spacing:-.01em;margin:14px 0 18px;max-width:16ch}
+html[data-room="polymer"] .hero .eyebrow{color:var(--accent-2)}
+html[data-room="polymer"] .hero .lead{color:var(--muted);font-size:18px;line-height:1.65}
+html[data-room="polymer"] .aquahero{width:clamp(280px,38vw,520px);height:auto;font-family:var(--f-hand)}
+html[data-room="polymer"] .aquahero text{fill:var(--accent-2)}
+@media (max-width:700px){html[data-room="polymer"] .hero{padding:24px 0 20px}html[data-room="polymer"] .aquahero{width:min(100%,380px);margin:0 auto}}
+html[data-room="polymer"] .how .n{border:0;background:none!important;color:var(--accent-2)!important;font:italic 600 30px/1 var(--f-display);width:auto;height:auto;place-items:start}
+html[data-room="polymer"] .how li::before{left:34px;top:16px;background:var(--line)}
+html[data-room="polymer"] .how b{font:600 21px/1.2 var(--f-display)}
+
+/* код студента: строка с подчёркиванием, как в тетради */
+html[data-room="polymer"] .studentcard{background:none;border-top:1px solid var(--line);border-radius:0;padding:26px 0 8px}
+html[data-room="polymer"] .codeform>label{font:600 25px/1.2 var(--f-hand);color:var(--accent-2)}
+html[data-room="polymer"] .codeform input.code{border:0;border-bottom:2px solid var(--ink);border-radius:0;background:transparent;padding:8px 4px;font:600 26px/1 var(--f-body);letter-spacing:.1em}
+html[data-room="polymer"] .codeform input.code:focus{outline:none;border-bottom-color:var(--accent-2)}
+
+/* список работ: номера курсивом, без плашек; статус с цветной точкой */
+html[data-room="polymer"] .labrows{border-top:1px solid var(--line)}
+html[data-room="polymer"] .labrow{min-height:70px;padding:10px 4px}
+html[data-room="polymer"] .labrow:hover{background:rgba(255,255,255,.45)}
+html[data-room="polymer"] .labrow .num{background:none;color:var(--num);font:italic 600 34px/1 var(--f-display);width:auto;height:auto;place-items:center start;border-radius:0}
+html[data-room="polymer"] .labrow .t{font:600 17px/1.35 var(--f-body)}
+html[data-room="polymer"] .labrow .st{display:inline-flex;align-items:center;gap:9px;font-size:15px}
+html[data-room="polymer"] .labrow .st::before{content:"";flex:none;width:9px;height:9px;border-radius:50%;background:var(--line-2)}
+html[data-room="polymer"] .labrow .st.ok::before{background:var(--good)}
+html[data-room="polymer"] .labrow .st.info::before{background:var(--accent-2)}
+html[data-room="polymer"] .labrow .st.warn::before,html[data-room="polymer"] .labrow .st.bad::before{background:var(--rust)}
+html[data-room="polymer"] .labrow .st.info{color:var(--accent-2)}
+html[data-room="polymer"] .labrow.draft{opacity:.62}
+html[data-room="polymer"] .segs i.d{background:var(--accent-2)}
+html[data-room="polymer"] .legend .d{background:var(--accent-2)}
+
+/* бумага: карточки и панели без рамок, с мягкой тенью */
+html[data-room="polymer"] .card{border:0;border-radius:4px;background:var(--panel);box-shadow:0 1px 0 var(--line),0 16px 36px var(--shade)}
+html[data-room="polymer"] .card.soft,html[data-room="polymer"] .soft{background:var(--soft);box-shadow:none}
+html[data-room="polymer"] .panel{border:0;border-radius:4px;box-shadow:0 18px 40px var(--shade);padding:26px 28px 22px}
+html[data-room="polymer"] .stepmeta{font:600 23px/1.2 var(--f-hand);color:var(--accent-2)}
+html[data-room="polymer"] .panel>h2{font-size:clamp(26px,2.8vw,32px)}
+html[data-room="polymer"] .clock{font:600 27px/1 var(--f-hand);color:var(--accent-2)}
+html[data-room="polymer"] .journal{background:repeating-linear-gradient(180deg,var(--panel) 0,var(--panel) 31px,rgba(31,91,196,.12) 31px,rgba(31,91,196,.12) 32px);box-shadow:0 16px 36px var(--shade)}
+html[data-room="polymer"] .journal summary .jt{font-family:var(--f-display);font-weight:600}
+html[data-room="polymer"] .log time{font:600 20px/1.3 var(--f-hand);color:var(--accent-2)}
+
+/* вкладки опытов — подчёркнутые строки */
+html[data-room="polymer"] .xt{border:0;border-bottom:2px solid var(--line);border-radius:0;background:none;padding:10px 4px 12px}
+html[data-room="polymer"] .xt.now{border:0;border-bottom:2px solid var(--accent-2);background:none}
+html[data-room="polymer"] .xt .n{border:0;background:none!important;color:var(--accent-2)!important;font:italic 600 24px/1 var(--f-display);width:auto;height:auto}
+html[data-room="polymer"] .xt .xl{font-weight:600}
+
+/* кнопки */
+html[data-room="polymer"] .b{border:1.5px solid var(--line-2);background:transparent;font-family:var(--f-body);font-weight:600}
+html[data-room="polymer"] .b:hover:not(:disabled){border-color:var(--ink)}
+html[data-room="polymer"] .b.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:700;box-shadow:0 8px 20px rgba(31,79,168,.22)}
+html[data-room="polymer"] .b.pri:disabled{box-shadow:none;background:var(--line);border-color:transparent;color:var(--muted)}
+html[data-room="polymer"] .b.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+html[data-room="polymer"] .badge{border-radius:4px}
+html[data-room="polymer"] .foot{font-size:14px}

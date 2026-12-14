@@ -2,6 +2,7 @@
  * Допуск к работе (SPEC, раздел 8): краткая теория → тест (pick случайных из банка, варианты перемешаны) →
  * результат с разбором → заявка преподавателю через api.submitAdmission → ожидание решения (опрос раз в 30 с).
  */
+import { isBriefing } from '../room.js';
 import { h, esc } from '../dom.js';
 import { tr, t, getLang, labName } from '../i18n.js';
 import * as store from '../store.js';
@@ -21,7 +22,7 @@ export async function admissionPage(root, env, entry, lab) {
   const save = () => store.saveLab(entry.id, progress);
   const back = `#/lab/${entry.number}`;
   root.append(h('a', { class: 'backlink', href: back }, t('toLab')),
-    h('div', { class: 'section' }, h('div', { class: 'eyebrow' }, h('span', null, labName({ id: entry.id, display: entry.display })), h('span', null, tr(lab.title))), h('h1', null, lab.admissionAfterExperiments ? t('finalTest') : t('admission'))));
+    h('div', { class: 'section' }, h('div', { class: 'eyebrow' }, h('span', null, labName({ id: entry.id, display: entry.display, briefing: entry.briefing })), h('span', null, tr(lab.title))), h('h1', null, lab.admissionAfterExperiments ? t('finalTest') : t('admission'))));
   const main = h('div');
   root.append(main);
 
@@ -86,7 +87,7 @@ export async function admissionPage(root, env, entry, lab) {
     }
     async function submit() {
       const payload = {
-        lab: lab.id, kind: lab.id === 'lab-00' ? 'briefing' : 'admission', attempt: A.attempt,
+        lab: lab.id, kind: isBriefing(lab) ? 'briefing' : 'admission', attempt: A.attempt,
         score: A.score, total: A.qs.length, pass,
         answers: A.qs.map((qi, k) => ({ q: strip(tr(bank[qi].q)), chosen: A.answers[k] != null ? strip(tr(bank[qi].options[A.answers[k]])) : '', correct: strip(tr(bank[qi].options[bank[qi].correct])), ok: A.answers[k] === bank[qi].correct })),
         lang: getLang(), startedAt: A.startedAt, finishedAt: A.finishedAt,

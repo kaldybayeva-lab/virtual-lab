@@ -170,12 +170,12 @@ export const S = {
   kindAccess: { ru: 'Доступ в комнату', kk: 'Бөлмеге кіру', en: 'Room access' },
   // комнаты сайта
   room_organic: { ru: 'Органическая химия', kk: 'Органикалық химия', en: 'Organic chemistry' },
-  room_polymer: { ru: 'Контроль качества полимерных материалов', kk: 'Полимерлі материалдардың сапасын бақылау', en: 'Quality control of polymer materials' },
+  room_polymer: { ru: 'Контроль качества полимерных материалов', kk: 'Полимерлік материалдардың сапасын бақылау', en: 'Quality control of polymer materials' },
   room_nano: { ru: 'Нанотехнология', kk: 'Нанотехнология', en: 'Nanotechnology' },
   roomWord: { ru: 'Комната', kk: 'Бөлме', en: 'Room' },
   roomsNav: { ru: 'Комнаты', kk: 'Бөлмелер', en: 'Rooms' },
   course_nano: { ru: 'Нанотехнология в создании полимерных лекарственных форм, 4 курс', kk: 'Полимерлі дәрілік формаларды құрудағы нанотехнология, 4-курс', en: 'Nanotechnology in polymer dosage forms, year 4' },
-  course_polymer: { ru: 'Контроль качества полимерных материалов', kk: 'Полимерлі материалдардың сапасын бақылау', en: 'Quality control of polymer materials' },
+  course_polymer: { ru: 'Контроль качества полимерных материалов', kk: 'Полимерлік материалдардың сапасын бақылау', en: 'Quality control of polymer materials' },
   // комната «Нанотехнология»: команды
   tabTeams: { ru: 'Команды', kk: 'Командалар', en: 'Teams' },
   nvLessons: { ru: 'Занятия 1-й недели', kk: '1-аптаның сабақтары', en: 'Week 1 lessons' },

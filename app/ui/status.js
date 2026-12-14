@@ -4,6 +4,7 @@ export function allDone(lab, progress) {
   return ((lab && lab.experiments) || []).every((e) => e.optional || (progress.runs[e.id] && progress.runs[e.id].status === 'done'));
 }
 import { t } from '../i18n.js';
+import { isBriefing } from '../room.js';
 import * as store from '../store.js';
 
 /**
@@ -43,5 +44,5 @@ export async function labStatus(entry, lab, env) {
     const r = progress.runs[e.id];
     if (r && r.status !== 'done') return { key: 'progress', cls: 'info', text: t(lab.expWord === 'stage' ? 'stProgressStage' : 'stProgress', { e: e.id, s: r.step + 1 }), waived, adm, exp: e.id };
   }
-  return { key: 'admitted', cls: 'ok', text: entry.id === 'lab-00' ? t('stBriefingDone') : t('stAdmitted'), waived, adm };
+  return { key: 'admitted', cls: 'ok', text: isBriefing(entry) ? t('stBriefingDone') : t('stAdmitted'), waived, adm };
 }

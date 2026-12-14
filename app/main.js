@@ -15,6 +15,7 @@ import { h, esc } from './dom.js';
 import { t, tr, getLang, setLang, onLang, LANGS, LANG_LABEL, labName } from './i18n.js';
 import * as store from './store.js';
 import { LABS, byNumber } from '../labs/manifest.js';
+import { ROOM } from './room.js';
 import { homePage, labPage, accessPage } from './ui/pages.js';
 import { admissionPage } from './ui/admission.js';
 import { experimentPage } from './ui/experiment.js';
@@ -57,10 +58,12 @@ applyTheme();
 const labs = new Map();
 async function loadLabs() {
   await Promise.all(LABS.map(async (e) => {
+    if (!e.dir && !e.folder) return; // работа в разработке: файлов ещё нет
     try {
-      const mod = await import(`../labs/${e.folder}/lab.js`);
+      const dir = e.dir || `../labs/${e.folder}`; // у комнаты «Полимеры» — ../polymer/labs/…
+      const mod = await import(`${dir}/lab.js`);
       const lab = mod.default;
-      lab._url = new URL(`../labs/${e.folder}/`, import.meta.url).href;
+      lab._url = new URL(`${dir}/`, import.meta.url).href;
       lab.display = lab.display || e.display;
       labs.set(e.id, lab);
     } catch (err) { console.error('lab', e.id, err); }
@@ -92,7 +95,7 @@ const THEME_ICON = {
 
 function header() {
   const lang = h('div', { class: 'seg', role: 'group', 'aria-label': t('langLabel') });
-  for (const l of LANGS) {
+  for (const l of (ROOM === 'organic' ? LANGS : LANGS.filter((x) => x !== 'en'))) { // у новых комнат — казахский и русский
     const b = h('button', { class: 'b sm' + (getLang() === l ? ' on' : ''), type: 'button', lang: l, 'aria-pressed': String(getLang() === l) }, LANG_LABEL[l]);
     b.onclick = () => setLang(l);
     lang.append(b);
@@ -125,7 +128,7 @@ function footer() {
   return h('footer', { class: 'foot' },
     h('span', { class: 'copy' }, h('span', null, `© ${tr(CONFIG.AUTHOR_SHORT || CONFIG.AUTHOR)}, ${new Date().getFullYear()}`), h('span', null, t('rights')), h('span', { class: 'noprint ver' }, `v${VERSION}`)),
     footSlot,
-    CONFIG.COPYRIGHT_CERT ? h('span', { class: 'cert' }, tr(CONFIG.COPYRIGHT_CERT)) : null);
+    CONFIG.COPYRIGHT_CERT && ROOM === 'organic' ? h('span', { class: 'cert' }, tr(CONFIG.COPYRIGHT_CERT)) : null); // свидетельство выдано на лабораторию органики
 }
 
 /* ---------- маршрутизация ---------- */
@@ -286,6 +289,7 @@ globalThis.addEventListener('vlab-profile', async () => {
 });
 
 (async function boot() {
+  if (ROOM !== 'organic' && getLang() === 'en') setLang('ru'); // английского в новых комнатах нет
   await Promise.all([loadLabs(), loadSettings()]);
   try { await api.flushOutbox(); } catch (e) { /* очередь подождёт */ }
   await render();

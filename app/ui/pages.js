@@ -10,6 +10,7 @@ import { btn } from './controls.js';
 import { confirmDialog, toast } from './modal.js';
 import { gradeOf, isComplete } from '../report.js';
 import { isCode, formatCode } from '../code.js';
+import { ROOM, isBriefing } from '../room.js';
 
 const hazardTx = HAZARD;
 
@@ -22,6 +23,19 @@ const MOLECULE = `<svg class="molecule" viewBox="0 0 170 180" aria-hidden="true"
 <path d="M148 80 L166 80" stroke-width="1.6"/>
 <g class="no2"><path d="M60 124 L60 150 M60 150 L46 163 M60 150 L74 163"/>
 <text x="60" y="179" text-anchor="middle" fill="currentColor" stroke="none" font-family="var(--f-body)" font-size="14">NO₂</text></g></svg>`;
+
+/** Комната «Полимеры»: цепь полиэтилена линией, повторяющееся звено в скобках — цветом. */
+const CHAIN = `<svg class="molecule" viewBox="0 0 170 180" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+<path d="M6 98 L28 84 L50 98 L72 84 L94 98 L116 84 L138 98 L160 84"/>
+<path d="M6 146 L28 132 L50 146 L72 132 L94 146 L116 132 L138 146 L160 132" opacity=".4"/>
+<path d="M6 50 L28 36 L50 50 L72 36 L94 50 L116 36 L138 50 L160 36" opacity=".4"/>
+<g class="no2"><path d="M58 70 L52 70 L52 112 L58 112 M108 70 L114 70 L114 112 L108 112"/>
+<text x="119" y="121" fill="currentColor" stroke="none" font-family="var(--f-body)" font-size="15" font-style="italic">n</text></g></svg>`;
+
+/** Рисунок главной комнаты «Полимеры» — акварель из polymer/hero.js (без связи — цепь полиэтилена линией). */
+async function roomArt() {
+  try { return (await import('../../polymer/hero.js')).default(); } catch (e) { return CHAIN; }
+}
 
 /** Полоски прогресса: d — выполнено, n — идёт сейчас, '' — впереди. */
 export function segsEl(list, cls = 'segs') {
@@ -79,7 +93,7 @@ export async function homePage(root, env) {
       h('div', { class: 'eyebrow' }, t('course')),
       h('h1', null, t('discipline')),
       h('p', { class: 'lead' }, t('heroLead'))),
-    h('div', { html: MOLECULE })));
+    h('div', { html: ROOM === 'polymer' ? await roomArt() : MOLECULE })));
   root.append(h('section', { class: 'section howsec' }, h('h2', null, t('howTitle')), h('ol', { class: 'how' },
     ...[1, 2, 3, 4].map((i) => h('li', null, h('i', { class: 'n', 'aria-hidden': 'true' }, String(i)), h('b', null, t('how' + i)), h('span', null, t('how' + i + 'd')))))));
   const s = api.getStudent();
@@ -132,12 +146,12 @@ export async function labPage(root, env, entry, lab) {
   const st = await labStatus(entry, lab, env);
   root.append(h('a', { class: 'backlink', href: '#/' }, t('home')));
   root.append(h('section', { class: 'section' },
-    h('div', { class: 'eyebrow' }, labName({ id: entry.id, display: entry.display })),
+    h('div', { class: 'eyebrow' }, labName({ id: entry.id, display: entry.display, briefing: entry.briefing })),
     h('h1', null, tr(lab.title)),
     h('span', { class: 'badge ' + st.cls }, st.text)));
   if (st.key === 'draft') { root.append(h('p', { class: 'banner info' }, t('draftText'))); return; }
   if (st.key === 'closed') { root.append(h('p', { class: 'banner warn' }, t('labClosedText'))); return; }
-  if (st.key === 'briefing') { root.append(h('p', { class: 'banner warn' }, t('briefingText')), h('a', { class: 'b pri', href: '#/lab/00' }, t('intro'))); return; }
+  if (st.key === 'briefing') { root.append(h('p', { class: 'banner warn' }, t('briefingText')), h('a', { class: 'b pri', href: `#/lab/${(LABS.find(isBriefing) || { number: '00' }).number}` }, t('intro'))); return; }
   if (st.waived) root.append(h('p', { class: 'banner info' }, t('briefingDraftNote')));
   if (env.hintsOff(lab)) root.append(h('p', { class: 'banner warn' }, env.mode === 'exam' ? t('examMode') : t('hintsOff')));
   root.append(h('section', { class: 'card soft section prose' },

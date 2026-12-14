@@ -7,6 +7,7 @@
  * «цифра.цифра» на «цифра,цифра» (2.74 г → 2,74 г).
  */
 import * as store from './store.js';
+import { ROOM, isBriefing } from './room.js';
 
 export const LANGS = ['kk', 'ru', 'en'];
 export const LANG_LABEL = { kk: 'Қаз', ru: 'Рус', en: 'Eng' };
@@ -110,7 +111,7 @@ export function plural(nm, forms) {
 /** Название работы для заголовков: «Работа № 8» или «Вводное занятие». */
 export function labName(lab) {
   if (!lab) return '';
-  return lab.id === 'lab-00' ? t('intro') : t('labNo', { n: tr(lab.display || lab.number) });
+  return isBriefing(lab) ? t('intro') : t('labNo', { n: tr(lab.display || lab.number) });
 }
 /** «Опыт 2» или «Этап 2» (lab.expWord: 'stage' — у вводного занятия этапы, а не опыты). */
 export function expName(lab, id) { return t(lab && lab.expWord === 'stage' ? 'stageN' : 'expN', { n: id }); }
@@ -363,6 +364,13 @@ export const UI = {
   accessDenied: L('Заявка отклонена', 'Өтінім қабылданбады', 'Request declined'),
   accessAgain: L('Отправить заявку снова', 'Өтінімді қайта жіберу', 'Send the request again'),
 };
+
+/* Комната «Полимеры» (polymer.html): своя дисциплина, курс и запись после инструктажа. */
+if (ROOM === 'polymer') Object.assign(UI, {
+  discipline: L('Контроль качества полимерных материалов', 'Полимерлік материалдардың сапасын бақылау', 'Quality control of polymer materials'),
+  course: L('4 курс, специальность «Химия»', '4-курс, «Химия» мамандығы', 'Year 4, Chemistry degree'),
+  briefingApproved: L('Инструктаж засчитан — лабораторные работы открыты. Оформите запись в журнале инструктажа (протокол).', 'Нұсқаулық есептелді — зертханалық жұмыстар ашық. Нұсқаулық журналына жазбаны (хаттаманы) толтырыңыз.', 'Briefing accepted — the lab works are open. Complete the briefing log entry (the report).'),
+});
 
 /** Баллы без лишних нулей: 1 → «1», 0.5 → «0,5», 0.25 → «0,25». */
 export function pts(p, l = lang) {

@@ -14,6 +14,8 @@
  * отправки — onChange('status'). queuedFor(labId) — заявка по работе ещё не ушла; flushNow() — «Отправить сейчас».
  */
 
+import { roomKey } from './room.js';
+
 const TTL_MS = 20000;
 
 function readLS(key, fallback) {
@@ -56,7 +58,7 @@ export function withFastApi(api, { onChange } = {}) {
 
   // Доступ к сайту: последнее известное решение — сразу, проверка — в фоне.
   const getAccess = () => {
-    const last = readLS('vlab_api_access', null);
+    const last = readLS(roomKey('vlab_api_access'), null);
     const live = fresh('access', () => api.getAccess(), 60000);
     if (!last || last.status === 'open' || last.status === 'approved') {
       // Без сохранённого ответа не ждём сервер: по умолчанию сайт открыт всем; если окажется иначе — перерисуем.

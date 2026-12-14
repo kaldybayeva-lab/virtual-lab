@@ -4,8 +4,11 @@
  * Сессия работы меняет только свою папку labs/lab-NN/; этот файл не трогает.
  */
 import { L } from '../app/i18n.js';
+import { ROOM } from '../app/room.js';
+import { POLYMER } from '../polymer/labs/manifest.js';
 
-export const LABS = [
+/** Работы органики (lab.html). Работы комнаты «Полимеры» — polymer/labs/manifest.js. */
+export const ORGANIC = [
   { id: 'lab-00', number: '00', display: L('Вводное', 'Кіріспе', 'Intro'), folder: 'lab-00', order: 0, status: 'ready', requires: [], accent: { light: '#b45309', dark: '#fbbf24' },
     title: L('Техника безопасности и лабораторное оборудование', 'Қауіпсіздік техникасы және зертханалық құрал-жабдықтар', 'Lab safety and laboratory equipment') },
   { id: 'lab-06-07', number: '06-07', display: '6–7', folder: 'lab-06-07', order: 1, status: 'ready', requires: ['lab-00'], accent: { light: '#1f4fd1', dark: '#86a6ff' },
@@ -27,6 +30,11 @@ export const LABS = [
   { id: 'lab-15', number: '15', display: '15', folder: 'lab-15', order: 9, status: 'ready', requires: ['lab-00'], accent: { light: '#0e7490', dark: '#67e8f9' },
     title: L('Углеводы. Моносахариды. Качественные реакции', 'Көмірсулар. Моносахаридтер. Сапалық реакциялар', 'Carbohydrates. Monosaccharides. Qualitative reactions') },
 ];
+
+/** Работы комнаты этой страницы. */
+export const LABS = ROOM === 'polymer' ? POLYMER : ORGANIC;
+/** Все работы всех комнат — для панели преподавателя (названия в заявках и протоколах). */
+export const ALL = [...ORGANIC, ...POLYMER];
 
 export const byNumber = (num) => LABS.find((l) => l.number === num);
 export const byId = (id) => LABS.find((l) => l.id === id);

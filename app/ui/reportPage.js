@@ -1,4 +1,5 @@
 /** Страница протокола: шапка (код студента, группа), разделы по методичке, задание, замечания, оценка, отправка, печать. */
+import { ROOM } from '../room.js';
 import { h, esc } from '../dom.js';
 import { tr, t, getLang, num } from '../i18n.js';
 import * as store from '../store.js';
@@ -86,7 +87,7 @@ export async function reportPage(root, env, entry, lab) {
   doc.append(asg);
   doc.append(h('div', { html: remarksHTML(d) }));
   doc.append(h('p', { class: 'muted', style: 'margin-top:14px;font-size:12.5px' }, `© ${new Date().getFullYear()} ${author}. ${t('rights')}.`,
-    CONFIG.COPYRIGHT_CERT ? h('br') : null, CONFIG.COPYRIGHT_CERT ? tr(CONFIG.COPYRIGHT_CERT) : null));
+    CONFIG.COPYRIGHT_CERT && ROOM === 'organic' ? h('br') : null, CONFIG.COPYRIGHT_CERT && ROOM === 'organic' ? tr(CONFIG.COPYRIGHT_CERT) : null)); // свидетельство — на лабораторию органики
   root.append(doc);
 
   /* отправка */

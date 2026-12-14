@@ -4,6 +4,10 @@
  * Пример: index.html?preview=denied#/lab/06-07
  */
 import { getLang } from './i18n.js';
+import { LABS } from '../labs/manifest.js';
+import { isBriefing } from './room.js';
+
+const briefing = (labId) => isBriefing(LABS.find((l) => l.id === labId) || { id: labId });
 
 const COMMENT = {
   ru: 'Повторите механизм нитрования и роль серной кислоты, затем пересдайте.',
@@ -17,11 +21,11 @@ export function withPreview(api, mode) {
   if (!mode || !PREVIEW_MODES.includes(mode)) return api;
   const p = { ...api, preview: mode };
   if (mode === 'pending') {
-    p.getStatus = async (labId) => (labId === 'lab-00' ? api.getStatus(labId) : { status: 'pending', score: 4, comment: '', decidedAt: null });
+    p.getStatus = async (labId) => (briefing(labId) ? api.getStatus(labId) : { status: 'pending', score: 4, comment: '', decidedAt: null });
     p.submitAdmission = async (pl) => ({ ...(await api.submitAdmission(pl)), status: 'pending' });
   }
   if (mode === 'denied') {
-    p.getStatus = async (labId) => (labId === 'lab-00' ? api.getStatus(labId) : { status: 'denied', score: 3, comment: COMMENT[getLang()], decidedAt: Date.now() });
+    p.getStatus = async (labId) => (briefing(labId) ? api.getStatus(labId) : { status: 'denied', score: 3, comment: COMMENT[getLang()], decidedAt: Date.now() });
   }
   if (mode === 'closed' || mode === 'nohints') {
     p.getSettings = async () => ({ labs: { 'lab-06-07': { open: mode !== 'closed', hints: mode !== 'nohints', autoAdmit: true } } });

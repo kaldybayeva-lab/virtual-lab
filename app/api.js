@@ -50,6 +50,7 @@
  */
 import { CONFIG } from '../config.js';
 import { normalizeCode } from './code.js';
+import { ROOM, roomKey } from './room.js';
 
 const K = {
   student: 'vlab_api_student',
@@ -195,8 +196,7 @@ async function localGetSettings() {
   return { labs: {} };
 }
 
-/** Лаборатория — комната органической химии: доступ и заявка относятся к ней (у других комнат — свои заявки). */
-const ROOM = 'organic';
+/* Комната страницы (app/room.js): доступ и заявка относятся к ней (у других комнат — свои заявки). */
 
 /**
  * Доступ в комнату. Преподаватель в панели выбирает: «всем» или «только одобренным студентам».
@@ -228,7 +228,7 @@ async function localFlushOutbox() {
 
 const NK = {
   settings: 'vlab_api_settings',   // последние настройки работ с сервера
-  access: 'vlab_api_access',       // последний статус доступа к сайту
+  access: roomKey('vlab_api_access'), // последний статус доступа к комнате (у органики — прежний ключ)
   failed: 'vlab_api_failed',       // записи, которые сервер отверг (не теряются)
 };
 
@@ -471,7 +471,7 @@ async function netGetSettings() {
 }
 
 async function netGetAccess() {
-  if (queuedFor((x) => x.action === 'requestAccess')) return { status: 'pending', comment: '' };
+  if (queuedFor((x) => x.action === 'requestAccess' && ((x.data && x.data.room) || 'organic') === ROOM)) return { status: 'pending', comment: '' };
   try {
     const res = await call('getAccess', { student: getStudent(), room: ROOM });
     const out = { status: res.status || 'open', comment: res.comment || '' };
