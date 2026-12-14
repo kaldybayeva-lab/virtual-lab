@@ -177,7 +177,19 @@ function update() {
   document.querySelectorAll('[data-dyn]').forEach((el) => {
     const fn = DYN[el.dataset.dyn]; if (!fn) return;
     const a = document.activeElement;
-    if (a && el.contains(a) && (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && a.type !== 'button'))) { stale = true; return; }
+    if (a && el.contains(a) && (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && a.type !== 'button'))) {
+      // Студент печатает: его часть не трогаем (иначе собьётся ввод), а соседние — ответы товарищей — обновляем сразу.
+      const box = a.closest('[data-part]');
+      if (box && el.contains(box)) {
+        const tmp = document.createElement('div'); tmp.innerHTML = fn();
+        const fresh = {}; tmp.querySelectorAll('[data-part]').forEach((x) => { fresh[x.dataset.part] = x; });
+        el.querySelectorAll('[data-part]').forEach((old) => {
+          const nw = fresh[old.dataset.part];
+          if (old !== box && nw && nw.outerHTML !== old.outerHTML) old.replaceWith(nw);
+        });
+      }
+      stale = true; return; // всё остальное в блоке перерисуется, когда поле отпустят
+    }
     const key = a && el.contains(a) && a.dataset ? [a.dataset.id, a.dataset.f, a.selectionStart, a.selectionEnd] : null;
     el.innerHTML = fn();
     if (key && key[0]) {
@@ -344,8 +356,8 @@ function pageLesson(n) {
 const ownerTag = (owner) => (owner === st.index ? `<span class="tag me">${esc(t('mine'))}</span>` : `<span class="tag">${esc(t('memberN', { n: owner }))}</span>`);
 // Кнопка сдачи всегда активна: готовность проверяется при нажатии (блок не перерисовывается, пока в нём печатают).
 const submitBlock = (lesson, label) => (submitted(lesson)
-  ? `<div class="note good">${esc(t('lockedNote'))}</div>`
-  : `<p class="row" style="margin-top:16px"><button class="btn pri" type="button" data-act="submit" data-v="${lesson}">${esc(label)}</button><span class="small mut grow">${esc(t('submitHint'))}</span></p>`);
+  ? `<div class="note good" data-part="submit-${lesson}">${esc(t('lockedNote'))}</div>`
+  : `<p class="row" style="margin-top:16px" data-part="submit-${lesson}"><button class="btn pri" type="button" data-act="submit" data-v="${lesson}">${esc(label)}</button><span class="small mut grow">${esc(t('submitHint'))}</span></p>`);
 const READY = {
   l1: () => OBJECTS.every((o) => objectFilled(val(o.id))),
   l2: () => String(val('l2.m') == null ? '' : val('l2.m')).trim() !== '' && textFilled('l2.form') && textFilled('l2.nano') && textFilled('l2.form.s') && textFilled('l2.nano.s'),
@@ -406,7 +418,7 @@ function partBox(id, lesson, title, text, body, owner) {
   const edit = canEdit(id, owner, lesson);
   const by = author(id);
   const head = owner === 0 ? `<span class="tag">${esc(t('anyone'))}</span>` : ownerTag(owner);
-  return `<div class="part${mine ? ' mine' : ''}"><div class="hd"><h3>${esc(title)}</h3>${head}${by && by !== owner && owner !== 0 ? `<span class="tag">${esc(t('filledBy', { n: by }))}</span>` : ''}${!edit && !submitted(lesson) && val(id) == null ? `<button type="button" class="btn sm" data-act="take" data-v="${id}">${esc(t('takeOver'))}</button>` : ''}</div><p class="mut">${text}</p>${body(edit)}</div>`;
+  return `<div class="part${mine ? ' mine' : ''}" data-part="${id}"><div class="hd"><h3>${esc(title)}</h3>${head}${by && by !== owner && owner !== 0 ? `<span class="tag">${esc(t('filledBy', { n: by }))}</span>` : ''}${!edit && !submitted(lesson) && val(id) == null ? `<button type="button" class="btn sm" data-act="take" data-v="${id}">${esc(t('takeOver'))}</button>` : ''}</div><p class="mut">${text}</p>${body(edit)}</div>`;
 }
 const textArea = (id, edit, src) => `<textarea data-id="${id}" placeholder="${esc(t('answerPh'))}" maxlength="1500"${edit ? '' : ' disabled'}>${esc(val(id) || '')}</textarea>${src ? `<label class="f" for="s-${id}">${esc(t('source'))}</label><input id="s-${id}" type="text" data-id="${id}.s" maxlength="300" placeholder="https://…" value="${esc(val(id + '.s') || '')}"${edit ? '' : ' disabled'}>` : ''}`;
 const partOwner = (id) => ownerOf(PARTS.findIndex((p) => p.id === id), st.size);
@@ -445,12 +457,12 @@ DYN.l3 = () => {
   const others = Object.keys(items()).filter((id) => /^l9\.hw\d$/.test(id) && id !== hwId).map((id) => `<p class="small"><span class="tag">${esc(t('memberN', { n: id.slice(5) }))}</span> <span class="ans">${esc(items()[id].v)}</span></p>`).join('');
   return `<section class="panel hi"><div class="eyebrow">${esc(t('passport'))} · 1 / 10</div><h2 style="margin-top:6px">${esc(t('stepTitle'))} — ${esc(tr(d.name))}</h2>
     ${submitted('l3') ? `<div class="note good">${esc(t('passportDone'))}</div>` : ''}
-    <div class="part"><div class="hd"><h3>${esc(t('findTitle'))}</h3><span class="tag ${mOk ? 'done' : ''}">${mOk ? '✓' : '…'}</span></div><p class="mut">M = <b class="strongc">${m != null && m !== '' ? esc(m) : '—'}</b> ${esc(t('gmol'))} <span class="small">(${esc(t('fromL2'))})</span></p></div>
+    <div class="part" data-part="l3.find"><div class="hd"><h3>${esc(t('findTitle'))}</h3><span class="tag ${mOk ? 'done' : ''}">${mOk ? '✓' : '…'}</span></div><p class="mut">M = <b class="strongc">${m != null && m !== '' ? esc(m) : '—'}</b> ${esc(t('gmol'))} <span class="small">(${esc(t('fromL2'))})</span></p></div>
     ${partBox('l3.n', 'l3', t('pcTitle'), esc(t('pcText')), (edit) => `<div class="sci"><span>N =</span><input type="text" inputmode="decimal" data-id="l3.n" data-f="a" value="${esc(nv.a == null ? '' : nv.a)}" aria-label="a"${edit ? '' : ' disabled'}><span>× 10</span><input class="exp" type="text" inputmode="numeric" data-id="l3.n" data-f="e" value="${esc(nv.e == null ? '' : nv.e)}" aria-label="n"${edit ? '' : ' disabled'}>${edit ? `<button class="btn sm" type="button" data-act="checkNum" data-v="l3.n">${esc(t('check'))}</button>` : ''}</div>${nOk === null || ('l3.n' in pending) ? '' : `<div class="fb ${nOk ? 'okc' : 'noc'}" role="status">${nOk ? '✓ ' + esc(t('right')) : '✗ ' + esc(t('pcNo'))}</div>`}`, partOwner('l3.n'))}
     ${partBox('l3.pain', 'l3', t('ppTitle'), esc(t('ppText')), (edit) => textArea('l3.pain', edit, false), partOwner('l3.pain'))}
     ${partBox('l3.sum', 'l3', t('psTitle'), esc(t('psText')), (edit) => textArea('l3.sum', edit, false), 0)}
     ${submitBlock('l3', t('submit3'))}
-    <div class="part mine"><div class="hd"><h3>${esc(t('hwTitle'))}</h3><span class="tag me">${esc(t('each'))}</span></div><p class="mut">${esc(t('hwText'))}</p><textarea data-id="${hwId}" data-hw="1" placeholder="${esc(t('answerPh'))}" maxlength="1500">${esc(val(hwId) || '')}</textarea>${others}</div>
+    <div class="part mine" data-part="l9.hw"><div class="hd"><h3>${esc(t('hwTitle'))}</h3><span class="tag me">${esc(t('each'))}</span></div><p class="mut">${esc(t('hwText'))}</p><textarea data-id="${hwId}" data-hw="1" placeholder="${esc(t('answerPh'))}" maxlength="1500">${esc(val(hwId) || '')}</textarea>${others}</div>
   </section>`;
 };
 
