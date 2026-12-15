@@ -204,7 +204,7 @@ async function doRender() {
   }
 
   const r = parse();
-  if (r.name === 'home') { activity.set({ view: 'home' }); app.classList.add('home'); root.append(movedNotice()); await homePage(root, env); document.title = t('appName'); return; }
+  if (r.name === 'home') { activity.set(ROOM === 'organic' ? { view: 'home' } : { view: 'home', lab: 'room-' + ROOM }); /* главная новой комнаты: кабинет так понимает, в какой комнате студент */ app.classList.add('home'); root.append(movedNotice()); await homePage(root, env); document.title = t('appName'); return; }
   const entry = byNumber(r.num);
   const lab = entry && labs.get(entry.id);
   if (!entry || !lab) { root.append(h('h1', null, t('notFound')), h('a', { class: 'b', href: '#/' }, t('home'))); return; }

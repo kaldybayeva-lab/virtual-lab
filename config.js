@@ -25,5 +25,5 @@ export const CONFIG = {
     en: 'Certificate of entry in the State Register of Rights to Copyright-Protected Objects (Republic of Kazakhstan) No.\u00a082068, 26\u00a0November\u00a02026',
   },
   API_TIMEOUT_MS: 30000,
-  APP_VERSION: '1.5.0',
+  APP_VERSION: '1.5.1',
 };

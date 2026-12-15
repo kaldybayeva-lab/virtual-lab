@@ -36,7 +36,7 @@ const st = {
   nano: null, nanoErr: '', nanoSkew: 0, nanoAt: 0, nanoBusy: false, nanoOpen: new Set(), nanoAsk: '', nanoDrafts: {},
   requests: [], reports: [], students: [], studentsAccess: 'all', settings: null, draft: null, dirty: false,
   bulkBusy: false,
-  f: { kind: '', status: 'pending', group: '', lab: '', grade: '', q: '', sgroup: '', lgroup: '', cgroup: '', cnew: '' },
+  f: { kind: '', status: 'pending', group: '', lab: '', grade: '', q: '', cgroup: '', cnew: '' },
   openAns: new Set(), changing: new Set(), drafts: {},
   report: null, reportData: null, gradeDraft: null,
   activity: null, actSkew: 0, actErr: '', actAt: 0,
@@ -93,13 +93,37 @@ const roomName = (room) => (S['room_' + room] ? t('room_' + room) : room || '—
 /** Вкладки комнаты. «Коды» и «Настройки» — общие для всех комнат. */
 const ROOM_TABS = {
   organic: ['requests', 'reports', 'students', 'live', 'codes', 'settings'],
-  polymer: ['requests', 'reports', 'codes', 'settings'],
+  polymer: ['requests', 'reports', 'students', 'live', 'codes', 'settings'],
   nano: ['teams', 'requests', 'codes', 'settings'],
 };
 /** Комната заявки: допуски и инструктаж — комната работы; доступ — та комната, в которую просят. */
 /** Комната работы: lab-p… — «Полимеры», остальные — лаборатория органики. */
 const labRoom = (lab) => (/^lab-p\d/.test(String(lab || '')) ? 'polymer' : 'organic');
 const reqRoom = (r) => (r.kind === 'access' ? roomOf(r.lab) : labRoom(r.lab));
+/** Комната отметки «Сейчас»: работа lab-p… — «Полимеры»; главная новой комнаты приходит как room-<комната>; без работы — органика. */
+const actRoom = (e) => { const l = String((e && e.act && e.act.lab) || ''); return /^room-/.test(l) ? roomOf(l) : labRoom(l); };
+/** Инструктаж по ТБ: lab-00 у органики, lab-p00 у «Полимеров». */
+const isBriefId = (id) => /^lab-p?00$/.test(String(id || ''));
+/** Работы выбранной комнаты (столбцы таблицы «Студенты»). */
+const roomLabs = () => labs.filter((l) => labRoom(l.id) === st.room);
+/** Студент в сводке: у кого есть только работы lab-p… — «Полимеры»; остальные — органика (там видны и студенты без работ). */
+const studentRooms = (s) => {
+  const ks = Object.keys((s && s.labs) || {});
+  const p = ks.some((k) => labRoom(k) === 'polymer'), o = ks.some((k) => labRoom(k) === 'organic');
+  return p && !o ? ['polymer'] : p ? ['organic', 'polymer'] : ['organic'];
+};
+const roomStudents = () => st.students.filter((s) => studentRooms(s).includes(st.room));
+const roomActivity = () => (st.activity || []).filter((e) => actRoom(e) === st.room);
+/** Вкладки, где сверху ряд кнопок с группами (одна выбранная группа на все эти вкладки комнаты; у «Нано» — и «Команды»). */
+const GROUP_TABS = ['requests', 'reports', 'students', 'live', 'teams'];
+function groupBar() {
+  const nano = st.room === 'nano' && st.nano ? st.nano.groups || [] : []; // «Нано»: группы из «Команд»
+  const gs = groupsOf([...roomReqs(), ...roomReports(), ...roomStudents(), ...roomActivity(), ...nano]);
+  if (st.f.group && !gs.includes(st.f.group)) gs.push(st.f.group);
+  if (!gs.length) return '';
+  const b = (v, label) => `<button class="gb" type="button" data-act="f" data-k="group" data-v="${esc(v)}" aria-pressed="${st.f.group === v}">${esc(label)}</button>`;
+  return `<nav class="grpbar" aria-label="${esc(t('group'))}">${b('', t('allGroups'))}${gs.map((g) => b(g, g)).join('')}</nav>`;
+}
 /** Заявки выбранной комнаты. */
 const roomReqs = () => st.requests.filter((r) => reqRoom(r) === st.room);
 const tv = (k, vars) => Object.entries(vars).reduce((s, [a, b]) => s.split('{' + a + '}').join(b), t(k));
@@ -271,9 +295,6 @@ const matchQ = (x) => {
   return whoText(x.name).toLowerCase().includes(q) || (c && /^\d+$/.test(digits) && c.includes(digits));
 };
 
-function selectGroup(list, key) {
-  return `<label class="f">${esc(t('group'))}<select data-f="${key}"><option value="">${esc(t('allGroups'))}</option>${groupsOf(list).map((g) => `<option${st.f[key] === g ? ' selected' : ''}>${esc(g)}</option>`).join('')}</select></label>`;
-}
 function selectLab(list) {
   return `<label class="f">${esc(t('lab'))}<select data-f="lab"><option value="">${esc(t('allLabs'))}</option>${labsOf(list).map((l) => `<option value="${esc(l)}"${st.f.lab === l ? ' selected' : ''}>${esc(labName(l))}</option>`).join('')}</select></label>`;
 }
@@ -298,7 +319,7 @@ function viewRequests() {
   return `${topBar('requests')}
   <div class="chips" role="group">${chip('status', 'pending', t('filterPending') + ' (' + nPend + ')')}${chip('status', '', t('filterAll'))}${chip('status', 'approved', t('stApproved'))}${chip('status', 'denied', t('stDenied'))}</div>
   ${lab ? `<div class="chips" role="group">${chip('kind', '', t('all'))}${chip('kind', 'admission', t('kindAdmission'))}${chip('kind', 'briefing', t('kindBriefing'))}${chip('kind', 'access', t('kindAccess'))}</div>` : ''}
-  <div class="filters">${selectGroup(mine, 'group')}${lab ? selectLab(mine) : ''}${searchBox()}</div>
+  <div class="filters">${lab ? selectLab(mine) : ''}${searchBox()}</div>
   ${accessWaiting().map((w) => `<div class="card pad waitbar"><div class="grow"><b>${esc(tv('waitTitle', { room: roomName(w.room) }))}</b><div class="small muted">${esc(w.group || '—')} · ${esc(tv('waitCount', { n: w.ids.length }))}</div></div>
     <button class="b good" type="button" data-act="approveMany" data-room="${esc(w.room)}" data-group="${esc(w.group)}"${st.bulkBusy ? ' disabled' : ''}>✓ ${esc(tv('approveAll', { n: w.ids.length }))}</button></div>`).join('')}
   <div class="list">${list.length ? list.map(reqCard).join('') : `<div class="card empty">${esc(t('nothing'))}</div>`}</div>`;
@@ -350,7 +371,7 @@ function viewReports() {
   if (st.report) return viewReport();
   const list = filteredReports();
   return `${topBar('reports')}
-  <div class="filters">${selectGroup(roomReports(), 'group')}${selectLab(roomReports())}
+  <div class="filters">${selectLab(roomReports())}
     <label class="f">${esc(t('grade'))}<select data-f="grade"><option value="">${esc(t('anyGrade'))}</option>${['5', '4', '3', '2'].map((g) => `<option${st.f.grade === g ? ' selected' : ''}>${g}</option>`).join('')}</select></label>
     ${searchBox()}</div>
   <p class="small muted">${list.length} ${esc(t('reportsCount'))}</p>
@@ -434,7 +455,7 @@ function viewReport() {
 function cellFor(lab, c) {
   if (!c) return '<span class="muted" aria-label="—">–</span>';
   if (c.grade != null) return gnum(c.grade);
-  const r = { kind: lab === 'lab-00' ? 'briefing' : 'admission', status: c.admission };
+  const r = { kind: isBriefId(lab) ? 'briefing' : 'admission', status: c.admission };
   const cls = c.admission === 'approved' ? 'ic-ok' : c.admission === 'pending' ? 'ic-wait' : 'ic-no';
   return c.admission ? `<span class="${cls}" title="${esc(statusName(r))}${c.score != null ? ', ' + esc(c.score) + '/' + esc(c.total) : ''}" aria-label="${esc(statusName(r))}">${ICON[c.admission]}</span>` : '–';
 }
@@ -453,7 +474,7 @@ function whereText(a) {
   if (!a) return '';
   if (a.view === 'home') return t('vHome');
   if (a.view === 'lab') return t('vLab');
-  if (a.view === 'admission') return a.lab === 'lab-00' ? t('vBriefing') : t('vAdmission');
+  if (a.view === 'admission') return isBriefId(a.lab) ? t('vBriefing') : t('vAdmission');
   if (a.view === 'report') return t('vReport');
   return '';
 }
@@ -461,10 +482,10 @@ function liveRow(e, now) {
   const a = e.act || {};
   const ago = now - e.at;
   const on = ago < LIVE_ACTIVE_MS;
-  const lab = a.lab ? `<b>${esc(labShort(a.lab))}</b>` : '';
+  const lab = a.lab && !/^room-/.test(a.lab) ? `<b>${esc(labShort(a.lab))}</b>` : '';
   let what = '';
   if (a.view === 'exp') {
-    const word = a.lab === 'lab-00' ? t('stageWord') : t('expWord');
+    const word = isBriefId(a.lab) ? t('stageWord') : t('expWord');
     const exp = `${esc(word)} ${esc(a.exp)}${a.expTitle ? ': ' + E(a.expTitle) : ''}`;
     const step = a.status === 'done' ? `<span class="ic-ok">✓ ${esc(t('vExpDone'))}</span>`
       : a.status === 'failed' ? `<span class="ic-no">⚠ ${esc(t('vExpFailed'))}</span>`
@@ -481,8 +502,8 @@ function liveRow(e, now) {
 }
 function viewLive() {
   const now = Date.now() - st.actSkew;
-  const all = st.activity || [];
-  const list = all.filter((e) => (!st.f.lgroup || e.group === st.f.lgroup) && matchQ(e))
+  const all = roomActivity().filter((e) => !st.f.group || e.group === st.f.group);
+  const list = all.filter((e) => matchQ(e))
     .sort((x, y) => {
       const ox = now - x.at < LIVE_ACTIVE_MS ? 0 : 1, oy = now - y.at < LIVE_ACTIVE_MS ? 0 : 1;
       return ox - oy || (ox === 0 ? String(x.group).localeCompare(y.group) || whoSort(x.name).localeCompare(whoSort(y.name)) : y.at - x.at);
@@ -495,7 +516,7 @@ function viewLive() {
   return `${head}
   <p class="muted small">${esc(t('liveHint'))}</p>
   <p><b>${esc(fill(t('liveCount'), { a: active, b: all.length }))}</b></p>
-  <div class="filters">${selectGroup(all, 'lgroup')}${searchBox()}</div>
+  <div class="filters">${searchBox()}</div>
   ${list.length ? `<ul class="lives">${list.map((e) => liveRow(e, now)).join('')}</ul>` : `<p class="card muted">${esc(t('liveEmpty'))}</p>`}`;
 }
 
@@ -516,17 +537,17 @@ async function loadActivity(silent = false) {
 }
 
 function filteredStudents() {
-  return st.students.filter((s) => (!st.f.sgroup || s.group === st.f.sgroup) && matchQ(s))
+  return roomStudents().filter((s) => (!st.f.group || s.group === st.f.group) && matchQ(s))
     .sort((a, b) => String(a.group).localeCompare(String(b.group)) || whoSort(a.name).localeCompare(whoSort(b.name)));
 }
 
 function viewStudents() {
   const list = filteredStudents();
-  const showAccess = st.studentsAccess === 'approved';
+  const showAccess = st.studentsAccess === 'approved' && st.room === 'organic'; // столбец доступа — доступ в лабораторию органики
   return `${topBar('students')}
-  <div class="filters">${selectGroup(st.students, 'sgroup')}${searchBox()}</div>
-  ${list.length ? `<div class="card tw"><table class="mx"><thead><tr><th class="nm" scope="col">${esc(t('student'))}</th>${showAccess ? `<th scope="col">${esc(t('access'))}</th>` : ''}${labs.map((l) => `<th scope="col" title="${esc(tr(l.title))}">${esc(labShort(l.id))}</th>`).join('')}</tr></thead>
-    <tbody>${list.map((s) => `<tr><td class="nm"><b>${whoHtml(s.name)}</b><br><span class="small muted">${esc(s.group || '—')}</span></td>${showAccess ? `<td><span class="${s.access === 'approved' ? 'ic-ok' : s.access === 'pending' ? 'ic-wait' : 'ic-no'}" title="${esc(accessName(s.access))}">${s.access === 'approved' ? '✓' : s.access === 'pending' ? '◷' : s.access === 'denied' ? '✕' : '–'}</span></td>` : ''}${labs.map((l) => `<td>${cellFor(l.id, s.labs && s.labs[l.id])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+  <div class="filters">${searchBox()}</div>
+  ${list.length ? `<div class="card tw"><table class="mx"><thead><tr><th class="nm" scope="col">${esc(t('student'))}</th>${showAccess ? `<th scope="col">${esc(t('access'))}</th>` : ''}${roomLabs().map((l) => `<th scope="col" title="${esc(tr(l.title))}">${esc(labShort(l.id))}</th>`).join('')}</tr></thead>
+    <tbody>${list.map((s) => `<tr><td class="nm"><b>${whoHtml(s.name)}</b><br><span class="small muted">${esc(s.group || '—')}</span></td>${showAccess ? `<td><span class="${s.access === 'approved' ? 'ic-ok' : s.access === 'pending' ? 'ic-wait' : 'ic-no'}" title="${esc(accessName(s.access))}">${s.access === 'approved' ? '✓' : s.access === 'pending' ? '◷' : s.access === 'denied' ? '✕' : '–'}</span></td>` : ''}${roomLabs().map((l) => `<td>${cellFor(l.id, s.labs && s.labs[l.id])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
     <div class="legend"><b>${esc(t('legend'))}:</b><span><span class="gnum" style="font-size:14px">5</span> ${esc(t('grade'))}</span><span class="ic-ok">✓</span> ${esc(t('stApproved'))}<span class="ic-wait">◷</span> ${esc(t('stPending'))}<span class="ic-no">✕</span> ${esc(t('stDenied'))}<span>· —</span></div>`
     : `<div class="card empty">${esc(t('noStudents'))}</div>`}`;
 }
@@ -796,7 +817,8 @@ function viewNano() {
   if (st.nanoErr) return `${head}<div class="note bad" role="alert">${esc(st.nanoErr)}</div>`;
   if (!st.nano) return `${head}<div class="card empty">${esc(t('loading'))}</div>`;
   return head + nanoView({
-    data: st.nano, now: Date.now() - st.nanoSkew, lang: st.lang, t, tv, esc, tr,
+    data: st.f.group ? { ...st.nano, groups: (st.nano.groups || []).filter((g) => g.group === st.f.group) } : st.nano, // выбранная кнопкой группа
+    now: Date.now() - st.nanoSkew, lang: st.lang, t, tv, esc, tr,
     who: (code) => whoHtml(code), ago: fmtAgo, time: (ms) => new Date(ms).toLocaleTimeString(LOCALE[st.lang], { hour: '2-digit', minute: '2-digit' }),
     open: st.nanoOpen, ask: st.nanoAsk, drafts: st.nanoDrafts, busy: st.nanoBusy,
     old: !(st.nano.groups || []).every((g) => g.cfg), // сервер до 1.4.2 настроек группы не отдаёт
@@ -856,7 +878,8 @@ function render() {
     : st.tab === 'live' ? viewLive() : st.tab === 'teams' ? viewNano() : st.tab === 'codes' ? viewCodes() : viewSettings();
   const legacy = st.codesLegacy > 0 && st.tab !== 'codes'
     ? `<div class="note warn row no-print"><span class="grow">${esc(fill(t('legacyBanner'), { n: st.codesLegacy }))}</span><button class="b sm" type="button" data-act="tab" data-v="codes">${esc(t('tabCodes'))}</button></div>` : '';
-  main.innerHTML = tabsBar() + legacy + `<section role="tabpanel">${body}</section>`;
+  const grp = GROUP_TABS.includes(st.tab) && !st.report && !st.slips ? groupBar() : '';
+  main.innerHTML = tabsBar() + grp + legacy + `<section role="tabpanel">${body}</section>`;
 }
 
 /** Перерисовать, не мешая вводу: если курсор в поле — дождаться, пока его покинут. */
@@ -941,7 +964,7 @@ function startDemo() {
   names = createNames({ persist: false, seed: DEMO_NAMES }); // демо не трогает настоящий список
   st.mode = 'demo';
   st.tab = 'requests';
-  st.f = { kind: '', status: 'pending', group: '', lab: '', grade: '', q: '', sgroup: '', lgroup: '', cgroup: '', cnew: '' };
+  st.f = { kind: '', status: 'pending', group: '', lab: '', grade: '', q: '', cgroup: '', cnew: '' };
   st.dirty = false; st.draft = null; st.report = null;
   render();
   main.focus();
@@ -1081,7 +1104,7 @@ function exportCsv(kind) {
   const named = (list) => list.map((x) => ({ ...x, name: whoText(x.name) }));
   if (kind === 'requests') download(`vlab-requests-${day}.csv`, requestsCsv(named(filteredRequests()), f));
   else if (kind === 'reports') download(`vlab-reports-${day}.csv`, reportsCsv(named(filteredReports()), f));
-  else if (kind === 'students') download(`vlab-students-${day}.csv`, studentsCsv(named(filteredStudents()), labs, f));
+  else if (kind === 'students') download(`vlab-students-${day}.csv`, studentsCsv(named(filteredStudents()), roomLabs(), f));
   else if (kind === 'names') download(`vlab-names-${day}.csv`, namesCsv(codeRows(), t, tr));
 }
 
@@ -1258,8 +1281,8 @@ async function loadManifest() {
       return e ? { ...fb, title: ok(e.title) ? e.title : fb.title } : fb;
     });
     for (const e of list) {
-      // у работ «Полимеров» номер для показа — display («Вводное», «1»): их number (00, 01) совпадает с номерами органики
-      if (e && e.id && !merged.some((x) => x.id === e.id) && ok(e.title)) merged.push({ id: e.id, number: e.dir ? (e.display || e.number) : (e.number || e.id.replace('lab-', '')), title: e.title });
+      // у работ «Полимеров» номер для показа — display («Вводное», «1», «2»…): их number (00, 01) совпадает с номерами органики
+      if (e && e.id && !merged.some((x) => x.id === e.id) && ok(e.title)) merged.push({ id: e.id, number: e.display || e.number || e.id.replace('lab-', ''), title: e.title });
     }
     labs = merged;
     render();

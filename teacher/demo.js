@@ -34,11 +34,19 @@ const STUDENTS = [
   { id: 'demo-19', group: 'ФП-41', code: '44142859', label: label('У', 'U'), lang: 'kk' },
 ].map((s) => ({ ...s, name: s.code }));
 
+/** Комната «Полимеры» в демо: инструктаж и вкладка «Сейчас» (вымышленные коды групп П-41 и П-42). */
+const POLY = [
+  { id: 'demo-p1', group: 'П-41', code: '52018347', label: label('Ф', 'F2'), lang: 'ru' },
+  { id: 'demo-p2', group: 'П-41', code: '52063918', label: label('Х', 'H2'), lang: 'ru' },
+  { id: 'demo-p3', group: 'П-42', code: '52097264', label: label('Ц', 'C2'), lang: 'kk' },
+  { id: 'demo-p4', group: 'П-42', code: '52041705', label: label('Ч', 'Ch'), lang: 'kk' },
+].map((s) => ({ ...s, name: s.code }));
+
 /** Коды, выданные, но ещё не использованные (в демо — группа Х-32). */
 const SPARE = ['55082366', '71269500', '38714051'];
 
 /** Список «код → ФИО» для демо (в настоящей панели он хранится только на компьютере преподавателя). */
-export const DEMO_NAMES = Object.fromEntries(STUDENTS.map((s) => [s.code, s.label]));
+export const DEMO_NAMES = Object.fromEntries([...STUDENTS, ...POLY].map((s) => [s.code, s.label]));
 
 /* ---------- вопросы (правильный вариант — первый в right, неверный — wrong) ---------- */
 
@@ -194,7 +202,7 @@ function reportText(st, rep) {
 export function buildDemoData(now = Date.now()) {
   const day = 86400000;
   const h = 3600000;
-  const S = Object.fromEntries(STUDENTS.map((s) => [s.id, s]));
+  const S = Object.fromEntries([...STUDENTS, ...POLY].map((s) => [s.id, s]));
   let n = 0;
   const id = (p) => `${p}-${++n}`;
   const requests = [];
@@ -233,6 +241,11 @@ export function buildDemoData(now = Date.now()) {
   req('demo-6', 'briefing', 'lab-00', [T, T, T, T, T, T, T, T, T, T], 'approved', 7 * day - h);
   req('demo-8', 'briefing', 'lab-00', [T, T, T, T, F, T, T, T, T, T], 'approved', 3 * day);
   req('demo-9', 'briefing', 'lab-00', [T, T, T, T, T, T, T, T, T, F], 'approved', 3 * day - h);
+
+  // «Полимеры»: инструктаж по ТБ (lab-p00)
+  req('demo-p1', 'briefing', 'lab-p00', [T, T, T, T, T, T, T, T, T, T], 'approved', 3 * h);
+  req('demo-p2', 'briefing', 'lab-p00', [T, T, T, F, T, T, T, T, T, T], 'approved', 2 * h);
+  req('demo-p3', 'briefing', 'lab-p00', [T, F, T, T, F, T, T, T, F, T], 'pending', 20 * 60000);
 
   // допуск к работе 6–7 (5 вопросов, порог 4)
   req('demo-1', 'admission', 'lab-06-07', [T, T, T, T, T], 'approved', 6 * day, { comment: '' });
@@ -374,6 +387,7 @@ function demoActivity(now) {
   const m = 60000;
   const S = Object.fromEntries(STUDENTS.map((s) => [s.id, s]));
   const row = (sid, act, ago, onStep) => ({ name: S[sid].code, group: S[sid].group, act, at: now - ago, since: now - (onStep ?? ago) });
+  const prow = (i, act, ago, onStep) => ({ name: POLY[i].code, group: POLY[i].group, act, at: now - ago, since: now - (onStep ?? ago) });
   return [
     row('demo-1', { view: 'exp', lab: 'lab-08', exp: '1', expTitle: { ru: 'Синтез н-бутилацетата', kk: 'н-Бутилацетат синтезі', en: 'Synthesis of n-butyl acetate' }, step: 5, steps: 16, stepTitle: { ru: 'Катализатор и кипелки', kk: 'Катализатор және қайнату тастары', en: 'Catalyst and boiling chips' }, status: 'active', remarks: 1, penalty: 0.5, hints: 0 }, 0.4 * m, 3 * m),
     row('demo-2', { view: 'exp', lab: 'lab-12', exp: '2', expTitle: { ru: 'Расщепление рацемического 1-фенилэтиламина через диастереомерные соли', kk: 'Рацемиялық 1-фенилэтиламинді диастереомерлі тұздар арқылы ажырату', en: 'Resolution of racemic 1-phenylethylamine via diastereomeric salts' }, step: 4, steps: 20, stepTitle: { ru: 'Метанол для кристаллизации', kk: 'Кристалдауға арналған метанол', en: 'Methanol for the crystallisation' }, status: 'active', remarks: 0, penalty: 0, hints: 2 }, 1.2 * m, 18 * m),
@@ -383,6 +397,11 @@ function demoActivity(now) {
     row('demo-3', { view: 'lab', lab: 'lab-09' }, 2.5 * m),
     row('demo-9', { view: 'exp', lab: 'lab-10', exp: '1', expTitle: { ru: 'Реакции щавелевой кислоты', kk: 'Щавель қышқылының (қымыздық қышқылының) реакциялары', en: 'Reactions of oxalic acid' }, step: null, steps: 6, status: 'done', remarks: 0, penalty: 0, hints: 0 }, 26 * m),
     row('demo-4', { view: 'home' }, 74 * m),
+    // «Полимеры»: инструктаж на фото-столе, тест после инструктажа, главная комнаты
+    prow(0, { view: 'exp', lab: 'lab-p00', exp: '2', expTitle: { ru: 'Средства защиты', kk: 'Қорғаныс құралдары', en: 'Protective equipment' }, step: 1, steps: 2, stepTitle: { ru: 'Подготовьте средства защиты', kk: 'Қорғаныс құралдарын дайындаңыз', en: 'Get your protective equipment' }, status: 'active', remarks: 1, penalty: 0.5, hints: 0 }, 0.3 * m, 2 * m),
+    prow(1, { view: 'exp', lab: 'lab-p00', exp: '4', expTitle: { ru: 'Приборы и инструменты', kk: 'Құралдар мен аспаптар', en: 'Instruments and tools' }, step: 2, steps: 2, stepTitle: { ru: 'Вопросы по приборам', kk: 'Құралдар бойынша сұрақтар', en: 'Questions on the instruments' }, status: 'active', remarks: 0, penalty: 0, hints: 1 }, 1.1 * m, 17 * m),
+    prow(2, { view: 'admission', lab: 'lab-p00' }, 0.6 * m),
+    prow(3, { view: 'home', lab: 'room-polymer' }, 3 * m),
   ];
 }
 
