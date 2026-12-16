@@ -42,7 +42,7 @@ export default {
     if (step.act) {
       if (fa) kids.push(img(fa.file, null, 'x2' + (acted ? ' on' : '')));
       if (fa && fa.glow) kids.push(h('span', { class: 'phglow' + (acted ? ' on' : ''), style: `left:${X(fa.glow[0])};top:${Y(fa.glow[1])}` }));
-      else if (sm.waitAfter) { const w = waiting(sm.waitAfter[0], sm.waitAfter[1]); w.classList.add('x2'); if (acted) w.classList.add('on'); kids.push(w); }
+      else if (!fa && sm.waitAfter) { const w = waiting(sm.waitAfter[0], sm.waitAfter[1]); w.classList.add('x2'); if (acted) w.classList.add('on'); kids.push(w); }
     }
     // общий кадр с несколькими образцами (осмотр): рамка вокруг текущего, нажатие на образец на фото — выбор
     if (fb && fb.spots) for (const s of step.samples) {

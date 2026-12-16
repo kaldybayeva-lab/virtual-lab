@@ -281,6 +281,15 @@ export default {
   },
   "t4b": {
    "file": "frames/t4b.webp"
+  },
+  "n3": {
+   "file": "frames/n3.webp"
+  },
+  "n3b": {
+   "file": "frames/n3b.webp"
+  },
+  "v1": {
+   "file": "frames/v1.webp"
   }
  },
  "kitn": {
@@ -405,6 +414,20 @@ export default {
    "oy": 589,
    "ow": 385,
    "oh": 212
+  }
+ },
+ "kitv": {
+  "vise": {
+   "file": "kitv/vise.webp",
+   "thumb": "kitv/vise_t.webp",
+   "x": 647,
+   "y": 580,
+   "w": 422,
+   "h": 361,
+   "ox": 670,
+   "oy": 593,
+   "ow": 376,
+   "oh": 235
   }
  }
 };
