@@ -141,14 +141,19 @@ function parse() {
   return { name: 'home' };
 }
 
-async function guard(entry, lab, needAdmission, what) {
-  const { labStatus, allDone } = await import('./ui/status.js');
+async function guard(entry, lab, needAdmission, what, expIndex) {
+  const { labStatus, allDone, preDone } = await import('./ui/status.js');
   const st = await labStatus(entry, lab, env);
   if (['draft', 'closed', 'briefing'].includes(st.key)) return false;
   if (lab.admissionAfterExperiments) {
     // вводное занятие: этапы — без допуска; итоговый тест — после всех этапов (или для просмотра решения)
     if (what === 'exp') return true;
     if (what === 'admission') return !!st.adm || allDone(lab, store.loadLab(entry.id));
+  }
+  if (lab.admissionGate != null) {
+    // практическое занятие: уроки до допуска открыты сразу; допуск — после них
+    if (what === 'exp' && expIndex != null && expIndex < lab.admissionGate) return true;
+    if (what === 'admission') return !!st.adm || preDone(lab, store.loadLab(entry.id));
   }
   if (needAdmission && (!st.adm || st.adm.status !== 'approved')) return false;
   return true;
@@ -222,7 +227,7 @@ async function doRender() {
   }
   if (r.name === 'exp') {
     const exp = lab.experiments.find((e) => e.id === r.exp);
-    if (!exp || !(await guard(entry, lab, true, 'exp'))) { location.hash = `#/lab/${entry.number}`; return; }
+    if (!exp || !(await guard(entry, lab, true, 'exp', lab.experiments.indexOf(exp)))) { location.hash = `#/lab/${entry.number}`; return; }
     const progress = store.loadLab(entry.id);
     const i = lab.experiments.indexOf(exp);
     const prev = lab.experiments[i - 1];

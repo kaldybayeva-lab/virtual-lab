@@ -111,10 +111,16 @@ export function plural(nm, forms) {
 /** Название работы для заголовков: «Работа № 8» или «Вводное занятие». */
 export function labName(lab) {
   if (!lab) return '';
-  return isBriefing(lab) ? t('intro') : t('labNo', { n: tr(lab.display || lab.number) });
+  if (isBriefing(lab)) return t('intro');
+  const n = tr(lab.display || lab.number);
+  return /^\d/.test(n) ? t('labNo', { n }) : n; // «Практика» — без «№»
 }
-/** «Опыт 2» или «Этап 2» (lab.expWord: 'stage' — у вводного занятия этапы, а не опыты). */
-export function expName(lab, id) { return t(lab && lab.expWord === 'stage' ? 'stageN' : 'expN', { n: id }); }
+/** «Опыт 2», «Этап 2» или «Урок 2» (lab.expWord: 'stage' — этапы вводного занятия, 'lesson' — уроки практического занятия). */
+export function expName(lab, id) { const w = lab && lab.expWord; return t(w === 'stage' ? 'stageN' : w === 'lesson' ? 'lessonN' : 'expN', { n: id }); }
+/** Ключ надписи «В процессе: …» по слову работы. */
+export const progressKey = (lab) => (lab && lab.expWord === 'stage' ? 'stProgressStage' : lab && lab.expWord === 'lesson' ? 'stProgressLesson' : 'stProgress');
+/** Заголовок списка опытов / этапов / уроков. */
+export const expsTitle = (lab) => t(lab && lab.expWord === 'stage' ? 'stages' : lab && lab.expWord === 'lesson' ? 'lessons' : 'experiments');
 
 export const UI = {
   appName: L('Виртуальная лаборатория', 'Виртуалды зертхана', 'Virtual laboratory'),
@@ -197,6 +203,11 @@ export const UI = {
   stAdmitted: L('Допуск получен', 'Рұқсат алынды', 'Admitted'),
   stProgress: L('В процессе: опыт {e}, шаг {s}', 'Орындалуда: {e}-тәжірибе, {s}-қадам', 'In progress: experiment {e}, step {s}'),
   stProgressStage: L('В процессе: этап {e}, шаг {s}', 'Орындалуда: {e}-кезең, {s}-қадам', 'In progress: stage {e}, step {s}'),
+  stProgressLesson: L('В процессе: урок {e}, шаг {s}', 'Орындалуда: {e}-сабақ, {s}-қадам', 'In progress: lesson {e}, step {s}'),
+  gateTodo: L('Урок 2 откроется после допуска преподавателя', '2-сабақ оқытушының рұқсатынан кейін ашылады', 'Lesson 2 opens after the instructor admits you'),
+  gateLocked: L('Допуск откроется, когда закончите урок 1', 'Рұқсат 1-сабақты аяқтағанда ашылады', 'Admission opens when you finish lesson 1'),
+  gateReady: L('Урок 1 закончен — пройдите допуск ко 2-му уроку', '1-сабақ аяқталды — 2-сабаққа рұқсат алыңыз', 'Lesson 1 done — take the admission to lesson 2'),
+  gateWait: L('Урок 2 откроется, когда преподаватель одобрит допуск', '2-сабақ оқытушы рұқсатты мақұлдағанда ашылады', 'Lesson 2 opens when the instructor approves'),
   stDone: L('Выполнено — оценка {g}', 'Орындалды — баға {g}', 'Completed — grade {g}'),
   stDraft: L('В разработке', 'Әзірленуде', 'In development'),
   stBriefingDone: L('Инструктаж пройден', 'Нұсқаулықтан өтті', 'Briefing completed'),
@@ -215,6 +226,8 @@ export const UI = {
   expN: L('Опыт {n}', '{n}-тәжірибе', 'Experiment {n}'),
   stageN: L('Этап {n}', '{n}-кезең', 'Stage {n}'),
   stages: L('Этапы', 'Кезеңдер', 'Stages'),
+  lessonN: L('Урок {n}', '{n}-сабақ', 'Lesson {n}'),
+  lessons: L('Уроки', 'Сабақтар', 'Lessons'),
   finalTest: L('Итоговый тест', 'Қорытынды тест', 'Final test'),
   finalTestTake: L('Пройти итоговый тест', 'Қорытынды тесттен өту', 'Take the final test'),
   finalTestLocked: L('Итоговый тест откроется после всех этапов инструктажа', 'Қорытынды тест нұсқаулықтың барлық кезеңдерінен кейін ашылады', 'The final test opens after all the stages of the briefing'),

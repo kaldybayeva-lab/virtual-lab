@@ -1,11 +1,11 @@
 /** Главная, страница работы и экран заявки на доступ. */
 import { h, esc } from '../dom.js';
-import { tr, t, L, pts, labName, expName } from '../i18n.js';
+import { tr, t, L, pts, labName, expName, expsTitle } from '../i18n.js';
 import * as store from '../store.js';
 import { newRun } from '../engine.js';
 import { LABS } from '../../labs/manifest.js';
 import { EQUIPMENT, equipmentIcon, HAZARD } from '../equipment.js';
-import { labStatus, allDone } from './status.js';
+import { labStatus, allDone, preDone } from './status.js';
 import { btn } from './controls.js';
 import { confirmDialog, toast } from './modal.js';
 import { gradeOf, isComplete } from '../report.js';
@@ -124,7 +124,7 @@ export async function homePage(root, env) {
     const stEl = h('span', { class: 'st ' + st.cls }, st.text);
     let segs = segsEl(segsFor(lab, st));
     const row = h('a', { class: 'labrow' + (st.key === 'draft' ? ' draft' : ''), href: `#/lab/${entry.number}`, style: entry.accent ? `--lab:${entry.accent.light};--lab-dark:${entry.accent.dark}` : null },
-      h('span', { class: 'num' }, String(entry.number).replace('-', '–')),
+      h('span', { class: 'num' }, entry.mark ? tr(entry.mark) : String(entry.number).replace('-', '–')), // mark — своя метка вместо номера (практика «П»)
       h('span', { class: 't' }, tr((lab && lab.title) || entry.title)),
       segs, stEl);
     list.append(h('li', null, row));
@@ -162,11 +162,15 @@ export async function labPage(root, env, entry, lab) {
   /* допуск (у вводного занятия — итоговый тест после всех этапов) */
   const adm = st.adm;
   const after = !!lab.admissionAfterExperiments;
+  const gate = lab.admissionGate != null; // практическое занятие: допуск между уроками
   const progress = store.loadLab(entry.id);
-  const admBox = h('section', { class: 'card section', id: 'admission' }, h('h2', null, after ? t('finalTest') : t('admission')));
+  const admBox = h('section', { class: 'card section', id: 'admission' }, h('h2', null, after ? t('finalTest') : lab.admissionTitle ? tr(lab.admissionTitle) : t('admission')));
   if (!adm && after) {
     if (allDone(lab, progress)) admBox.append(h('p', { class: 'badge warn' }, t('finalTestReady')), h('div', { class: 'row', style: 'margin-top:8px' }, h('a', { class: 'b pri', href: `#/lab/${entry.number}/admission` }, t('finalTestTake'))));
     else admBox.append(h('p', { class: 'muted' }, t('finalTestLocked')));
+  } else if (!adm && gate) {
+    if (preDone(lab, progress)) admBox.append(h('p', { class: 'badge warn' }, t('gateReady')), h('div', { class: 'row', style: 'margin-top:8px' }, h('a', { class: 'b pri', href: `#/lab/${entry.number}/admission` }, t('admTake'))));
+    else admBox.append(h('p', { class: 'muted' }, t('gateLocked')));
   } else if (!adm) admBox.append(h('p', { class: 'badge' }, t('stNoAdm')), h('div', { class: 'row', style: 'margin-top:8px' }, h('a', { class: 'b pri', href: `#/lab/${entry.number}/admission` }, t('admTake'))));
   else {
     const cls = adm.status === 'approved' ? 'ok' : adm.status === 'pending' ? 'info' : 'bad';
@@ -174,10 +178,11 @@ export async function labPage(root, env, entry, lab) {
       adm.score != null ? h('span', { class: 'muted' }, t('admScore', { s: adm.score, t: (store.loadLab(entry.id).admission || {}).total || (lab.admission || {}).pick || 5 })) : null));
     if (adm.comment) admBox.append(h('p', { class: 'fb ' + (adm.status === 'denied' ? 'bad' : 'info') }, h('b', null, t('teacherComment') + ': '), adm.comment));
     if (adm.status === 'denied') admBox.append(h('a', { class: 'b pri', href: `#/lab/${entry.number}/admission` }, t('admRetake')));
+    if (adm.status === 'pending' && gate) admBox.append(h('p', { class: 'muted' }, t('gateWait')));
     if (adm.status === 'pending') admBox.append(h('a', { class: 'b', href: `#/lab/${entry.number}/admission` }, t('checkNow')));
     if (adm.status === 'approved' && after) admBox.append(h('p', { class: 'fb good' }, t('briefingApproved')));
   }
-  if (!after) root.append(admBox);
+  if (!after && !gate) root.append(admBox);
 
   /* опыты */
   const approved = adm && adm.status === 'approved';
@@ -190,7 +195,7 @@ export async function labPage(root, env, entry, lab) {
       run ? segsEl(stepSegs(e, run), 'segs fill') : null,
       e.principle ? h('p', { class: 'muted', style: 'font-size:15px' }, tr(e.principle)) : null);
     const row = h('div', { class: 'row' });
-    if (!expOpen) row.append(h('span', { class: 'muted' }, t('needAdmission')));
+    if (gate ? !(i < lab.admissionGate || approved) : !expOpen) row.append(h('span', { class: 'muted' }, gate ? t('gateTodo') : t('needAdmission')));
     else if (!prevDone && !run) row.append(h('span', { class: 'muted' }, t('expLocked')));
     else {
       if (run && run.status === 'done') row.append(h('span', { class: 'badge ok' }, '✓ ' + t('expDone')));
@@ -209,8 +214,8 @@ export async function labPage(root, env, entry, lab) {
     card.append(row);
     list.append(card);
   });
-  root.append(h('section', { class: 'section' }, h('h2', null, lab.expWord === 'stage' ? t('stages') : t('experiments')), list));
-  if (after) root.append(admBox);
+  root.append(h('section', { class: 'section' }, h('h2', null, expsTitle(lab)), list));
+  if (after || gate) root.append(admBox);
   const g = gradeOf(lab, progress);
   root.append(h('section', { class: 'section card' }, h('h2', null, t('report')),
     progress.report && progress.report.sentAt ? h('p', null, h('span', { class: 'badge ok' }, t('stDone', { g: progress.report.grade }))) : h('p', { class: 'muted' }, t('reportLocked')),

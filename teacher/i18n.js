@@ -142,6 +142,7 @@ export const S = {
   vExpDone: { ru: 'опыт завершён', kk: 'тәжірибе аяқталды', en: 'experiment finished' },
   vExpFailed: { ru: 'авария — опыт остановлен', kk: 'апат — тәжірибе тоқтатылды', en: 'accident — experiment stopped' },
   expWord: { ru: 'Опыт', kk: 'Тәжірибе', en: 'Experiment' },
+  lessonWord: { ru: 'Урок', kk: 'Сабақ', en: 'Lesson' },
   stageWord: { ru: 'Этап', kk: 'Кезең', en: 'Stage' },
   stepOf: { ru: 'шаг {k} из {n}', kk: '{n} қадамның {k}-қадамы', en: 'step {k} of {n}' },
   onStepFor: { ru: 'на этом шаге {m}', kk: 'осы қадамда {m}', en: 'on this step for {m}' },

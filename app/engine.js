@@ -31,6 +31,7 @@ export function dayOf(sec) { return Math.floor((Math.max(0, sec) + DAY0) / 86400
 /** Подпись шага для замечаний и протокола: «Опыт 1, шаг 3». */
 export function stepLabel(expId, i, word) {
   if (word === 'stage') return L(`Этап ${expId}, шаг ${i + 1}`, `${expId}-кезең, ${i + 1}-қадам`, `Stage ${expId}, step ${i + 1}`);
+  if (word === 'lesson') return L(`Урок ${expId}, шаг ${i + 1}`, `${expId}-сабақ, ${i + 1}-қадам`, `Lesson ${expId}, step ${i + 1}`);
   return L(`Опыт ${expId}, шаг ${i + 1}`, `${expId}-тәжірибе, ${i + 1}-қадам`, `Experiment ${expId}, step ${i + 1}`);
 }
 

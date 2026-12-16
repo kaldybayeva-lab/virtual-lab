@@ -13,6 +13,9 @@ const row = (n, title, extra = {}) => ({ id: `lab-p${n}`, number: n, display: St
 export const POLYMER = [
   row('00', L('Техника безопасности и правила работы', 'Қауіпсіздік техникасы және еңбек ережелері', 'Lab safety and work rules'),
     { display: L('Вводное', 'Кіріспе', 'Intro'), status: 'ready', requires: [], briefing: true, dir: '../polymer/labs/lab-p00' }),
+  // практическое занятие 1-й недели (уроки 2–3): урок 2 открывается после допуска преподавателя
+  row('10', L('Пластики вокруг нас', 'Айналамыздағы пластиктер', 'Plastics around us'),
+    { display: L('Практика', 'Практика', 'Practice'), mark: L('П', 'П', 'P'), order: 0.5, status: 'ready', dir: '../polymer/labs/lab-p10' }),
   row('01', L('Предварительные испытания полимеров', 'Полимерлерді алдын ала сынау', 'Preliminary tests of polymers'),
     { status: 'ready', dir: '../polymer/labs/lab-p01' }),
   row('02', L('Определение плотности методом гидростатического взвешивания', 'Гидростатикалық өлшеу әдісімен тығыздықты анықтау', 'Density by hydrostatic weighing')),

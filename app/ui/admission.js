@@ -22,7 +22,7 @@ export async function admissionPage(root, env, entry, lab) {
   const save = () => store.saveLab(entry.id, progress);
   const back = `#/lab/${entry.number}`;
   root.append(h('a', { class: 'backlink', href: back }, t('toLab')),
-    h('div', { class: 'section' }, h('div', { class: 'eyebrow' }, h('span', null, labName({ id: entry.id, display: entry.display, briefing: entry.briefing })), h('span', null, tr(lab.title))), h('h1', null, lab.admissionAfterExperiments ? t('finalTest') : t('admission'))));
+    h('div', { class: 'section' }, h('div', { class: 'eyebrow' }, h('span', null, labName({ id: entry.id, display: entry.display, briefing: entry.briefing })), h('span', null, tr(lab.title))), h('h1', null, lab.admissionAfterExperiments ? t('finalTest') : lab.admissionTitle ? tr(lab.admissionTitle) : t('admission'))));
   const main = h('div');
   root.append(main);
 

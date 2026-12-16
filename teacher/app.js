@@ -485,7 +485,7 @@ function liveRow(e, now) {
   const lab = a.lab && !/^room-/.test(a.lab) ? `<b>${esc(labShort(a.lab))}</b>` : '';
   let what = '';
   if (a.view === 'exp') {
-    const word = isBriefId(a.lab) ? t('stageWord') : t('expWord');
+    const word = isBriefId(a.lab) ? t('stageWord') : a.lab === 'lab-p10' ? t('lessonWord') : t('expWord');
     const exp = `${esc(word)} ${esc(a.exp)}${a.expTitle ? ': ' + E(a.expTitle) : ''}`;
     const step = a.status === 'done' ? `<span class="ic-ok">✓ ${esc(t('vExpDone'))}</span>`
       : a.status === 'failed' ? `<span class="ic-no">⚠ ${esc(t('vExpFailed'))}</span>`
