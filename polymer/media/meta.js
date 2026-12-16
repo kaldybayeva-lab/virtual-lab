@@ -290,6 +290,24 @@ export default {
   },
   "v1": {
    "file": "frames/v1.webp"
+  },
+  "v1b": {
+   "file": "frames/v1b.webp"
+  },
+  "v2b": {
+   "file": "frames/v2b.webp"
+  },
+  "f1": {
+   "file": "frames/f1.webp"
+  },
+  "f1b": {
+   "file": "frames/f1b.webp"
+  },
+  "f2": {
+   "file": "frames/f2.webp"
+  },
+  "f2b": {
+   "file": "frames/f2b.webp"
   }
  },
  "kitn": {
@@ -428,6 +446,32 @@ export default {
    "oy": 593,
    "ow": 376,
    "oh": 235
+  }
+ },
+ "kitf": {
+  "scissors": {
+   "file": "kitf/scissors.webp",
+   "thumb": "kitf/scissors_t.webp",
+   "x": 205,
+   "y": 657,
+   "w": 497,
+   "h": 158,
+   "ox": 220,
+   "oy": 671,
+   "ow": 468,
+   "oh": 124
+  },
+  "films": {
+   "file": "kitf/films.webp",
+   "thumb": "kitf/films_t.webp",
+   "x": 891,
+   "y": 678,
+   "w": 572,
+   "h": 129,
+   "ox": 906,
+   "oy": 690,
+   "ow": 549,
+   "oh": 109
   }
  }
 };
