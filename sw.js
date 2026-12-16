@@ -226,6 +226,7 @@ const CORE = [
   "polymer/media/frames/n3b.webp",
   "polymer/media/frames/v1.webp",
   "polymer/media/frames/v1b.webp",
+  "polymer/media/frames/v2.webp",
   "polymer/media/frames/v2b.webp",
   "polymer/media/frames/f1.webp",
   "polymer/media/frames/f1b.webp",

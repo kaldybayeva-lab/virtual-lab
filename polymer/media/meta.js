@@ -308,6 +308,9 @@ export default {
   },
   "f2b": {
    "file": "frames/f2b.webp"
+  },
+  "v2": {
+   "file": "frames/v2.webp"
   }
  },
  "kitn": {
