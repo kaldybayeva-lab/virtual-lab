@@ -141,6 +141,25 @@ export async function homePage(root, env) {
   }));
 }
 
+/** Своя таблица студента на странице работы (lab.showTable): из таблицы протокола по уже сделанным урокам —
+ *  чтобы переписать в тетрадь, пока ждёт допуска. Столбцы, где ещё везде «—», не показываем. */
+function myTable(lab, progress, waiting) {
+  const cfg = lab.report && lab.report.table;
+  if (!cfg) return null;
+  let rows = [];
+  try { rows = cfg.rows(progress.results || {}) || []; } catch (e) { rows = []; }
+  if (!rows.length) return null;
+  const cell = (c) => (c == null ? '—' : typeof c === 'object' ? tr(c) : String(c));
+  const keep = cfg.columns.map((_, j) => j === 0 || rows.some((r) => cell(r[j]) !== '—'));
+  const cols = cfg.columns.filter((_, j) => keep[j]);
+  return h('section', { class: 'card section', id: 'mytable' },
+    h('h2', null, t('myTable')),
+    h('p', { class: 'muted' }, t(waiting ? 'myTableWait' : 'myTableHint')),
+    h('div', { class: 'tw doc' }, h('table', null,
+      h('thead', null, h('tr', null, h('th', null, '№'), ...cols.map((c) => h('th', null, tr(c))))),
+      h('tbody', null, ...rows.map((r, i) => h('tr', null, h('td', null, String(i + 1)), ...r.filter((_, j) => keep[j]).map((c) => h('td', null, cell(c)))))))));
+}
+
 export async function labPage(root, env, entry, lab) {
   const { api } = env;
   const st = await labStatus(entry, lab, env);
@@ -215,6 +234,7 @@ export async function labPage(root, env, entry, lab) {
     list.append(card);
   });
   root.append(h('section', { class: 'section' }, h('h2', null, expsTitle(lab)), list));
+  if (lab.showTable) { const mine = myTable(lab, progress, gate && !approved); if (mine) root.append(mine); }
   if (after || gate) root.append(admBox);
   const g = gradeOf(lab, progress);
   root.append(h('section', { class: 'section card' }, h('h2', null, t('report')),
