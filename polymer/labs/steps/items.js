@@ -7,12 +7,14 @@
  *         'test' — дописывает пробы к вещам, записанным раньше (state[saveAs] пришёл из урока 1),
  *   fields: [{ key, label, text?: true, placeholder?, options?: [{ id, label, hint? }] }],
  *   head?: (row) → подпись карточки в режиме 'test' (что это за вещь),
- *   min, max, saveAs: 'items', doneText
+ *   min, max, saveAs: 'items', doneText,
+ *   codes?: [...] — справка «Коды переработки» над карточками (раскрывается, таблица не теряется)
  * }
  * state[saveAs] = [{ [key]: значение, … }] — из него собирается таблица протокола.
  */
 import { h } from '../../../app/dom.js';
 import { tr, L } from '../../../app/i18n.js';
+import { codesChart } from './plcodes.js';
 
 const T = {
   item: L('Вещь', 'Зат', 'Item'),
@@ -25,6 +27,8 @@ const T = {
   needMore: L('Заполните все поля хотя бы у {n} вещей.', 'Кемінде {n} заттың барлық жолын толтырыңыз.', 'Fill every field for at least {n} items.'),
   needAll: L('Заполните все поля у каждой вещи.', 'Әр заттың барлық жолын толтырыңыз.', 'Fill every field for each item.'),
   partial: L('У вещи {i} заполнены не все поля — заполните или уберите её.', '{i}-заттың барлық жолы толтырылмаған — толтырыңыз немесе алып тастаңыз.', 'Item {i} is incomplete: fill it in or remove it.'),
+  ref: L('▸ Коды переработки — открыть справку', '▸ Қайта өңдеу кодтары — анықтаманы ашу', '▸ Recycling codes — open the guide'),
+  refClose: L('▾ Коды переработки — свернуть', '▾ Қайта өңдеу кодтары — жабу', '▾ Recycling codes — close'),
   empty: L('Вещей из урока 1 нет — сначала пройдите урок 1.', '1-сабақтағы заттар жоқ — алдымен 1-сабақты өтіңіз.', 'No items from lesson 1 yet.'),
 };
 const fmt = (s, o) => tr(s).replace(/\{(\w+)\}/g, (_, k) => (o[k] != null ? o[k] : ''));
@@ -41,6 +45,9 @@ const CSS = `
 .pladd{min-height:120px;border:1.5px dashed var(--line,#c9d0da);border-radius:10px;background:none;font:inherit;font-weight:700;color:var(--accent,#1f4fa8);cursor:pointer}
 .pladd:hover{background:var(--soft,rgba(31,79,168,.05))}
 .plwarn{color:var(--bad,#b3261e);font-size:15px;margin:8px 0 0}
+.plref{grid-column:1/-1;border:1px solid var(--line,#d9dee6);border-radius:10px;background:var(--panel,#fff);padding:0 12px}
+.plref>summary{cursor:pointer;font-weight:700;color:var(--accent,#1f4fa8);min-height:44px;display:flex;align-items:center}
+.plref[open]{padding-bottom:12px}
 `;
 let cssDone = false;
 function css() { if (cssDone || typeof document === 'undefined') return; cssDone = true; document.head.append(h('style', null, CSS)); }
@@ -65,6 +72,13 @@ export default {
 
     /* стенд: карточки вещей */
     const grid = h('div', { class: 'plst' });
+    if (step.codes) {
+      const sum = h('summary', null, tr(loc.refOpen ? T.refClose : T.ref));
+      const det = h('details', { class: 'plref' }, sum, codesChart(step.codes, true));
+      if (loc.refOpen) det.open = true;
+      det.addEventListener('toggle', () => { loc.refOpen = det.open; sum.textContent = tr(det.open ? T.refClose : T.ref); });
+      grid.append(det);
+    }
     const ro = () => {
       const k = rows.filter((r) => complete(r, fields)).length;
       const n = add ? Math.max(step.min || 1, rows.length) : rows.length;

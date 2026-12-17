@@ -1,6 +1,6 @@
 /* Офлайн-кэш виртуальной лаборатории. При каждом релизе меняйте CACHE и APP_VERSION в config.js.
    CORE — все файлы приложения, работ и панели (тест tests/sw.test.js проверяет, что список полный). */
-const CACHE = 'vlab-v1.5.2';
+const CACHE = 'vlab-v1.5.3';
 const CORE = [
   "./",
   "index.html",
@@ -212,6 +212,7 @@ const CORE = [
   "polymer/labs/lab-p10/admission.js",
   "polymer/labs/steps/items.js",
   "polymer/labs/steps/plquiz.js",
+  "polymer/labs/steps/plcodes.js",
   "polymer/labs/manifest.js",
   "polymer/labs/steps/clean.js",
   "polymer/labs/steps/kit.js",
