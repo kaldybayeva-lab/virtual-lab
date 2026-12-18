@@ -30,6 +30,7 @@ let st = null;                 // состояние с сервера: кома
 let gate = null;               // нет доступа в комнату: {status: 'none' | 'pending' | 'denied', comment}
 let gateTick = 0;
 let choosing = false;          // студент сам открыл выбор команды («Сменить команду»)
+let joining = false;           // запрос «вступить в команду» уже идёт: второе нажатие не должно создать вторую запись
 let busy = false;
 let loadErr = null;
 const drafts = {};             // ключ → значение, которое ещё не подтвердил сервер
@@ -68,6 +69,7 @@ function myHwId() {
 }
 /** Решение преподавателя по ответу: {st: 'ok' | 'redo' | 'fixed', c: комментарий} или null. */
 const reviewOf = (id) => (st && st.work && st.work.review && st.work.review[id]) || null;
+const rememberTeam = () => { if (st && st.team && !api.trial) ls.set('vlab_nano_team', { code: st.code, group: st.group, team: st.team }); };
 const objOwner = (o) => ((o.n - 1) % Math.max(1, st.size)) + 1;
 const canEdit = (id, owner, lesson) => !submitted(lesson) && (owner === st.index || owner === 0 || takeover.has(id) || author(id) === st.index);
 const textFilled = (id) => String(val(id) || '').trim().length >= 3;
@@ -98,7 +100,7 @@ function toast(msg) {
 async function load(quiet, light) {
   if (!api.me()) { st = null; gate = null; return; }
   if (!quiet) { busy = true; render(); }
-  try { st = await api.state(WEEK, viewName()); loadErr = null; gate = null; }
+  try { st = await api.state(WEEK, viewName()); loadErr = null; gate = null; rememberTeam(); }
   catch (e) {
     if (e.code === 'bad_code') { api.logout(); st = null; gate = null; loadErr = null; }
     else if (e.code === 'no_access') { st = null; loadErr = null; if (!light || !gate) await loadGate(); }
@@ -119,6 +121,29 @@ async function askAccess() {
   } catch (e) { toast(errText(e)); }
 }
 
+/*
+ * Ответы всей команды лежат на сервере одной записью. Если двое сохраняют в одну секунду, сервер (до версии 1.5.3)
+ * может затереть ответ одного из них. Поэтому страница помнит, что этот студент сохранил сам, и если его ответ
+ * с сервера пропал, а никто другой эту часть не заполнил, — отправляет его снова.
+ */
+const sentKey = () => (st && st.team ? [st.code, st.group, st.team, WEEK].join('|') : '');
+function sentMap() { const all = ls.get('vlab_nano_sent', {}); return (all && all.k === sentKey() && all.items) || {}; }
+function sentStore(map) { if (sentKey()) ls.set('vlab_nano_sent', { k: sentKey(), items: map }); }
+function heal() {
+  if (!st || !st.team || api.trial) return;
+  const sent = sentMap(); let n = 0, changed = false;
+  for (const [id, v] of Object.entries(sent)) {
+    const lesson = id.split('.')[0];
+    if ((id in pending) || (id in drafts)) continue;                      // студент сейчас сам правит это поле
+    const cur = items()[id];
+    if (cur) { if (cur.by !== st.index) { delete sent[id]; changed = true; } continue; } // часть заполнил другой участник — не трогаем
+    if (submitted(lesson) || (lesson !== 'l9' && !isOpen(+lesson.slice(1)))) continue;
+    pending[id] = v; n += 1;
+  }
+  if (changed) sentStore(sent);
+  if (n) { ls.set('vlab_nano_pending', pending); clearTimeout(saveTimer); saveTimer = setTimeout(flush, 400 + Math.random() * 2200); } // вразнобой, чтобы снова не столкнуться
+}
+
 function queueSave(id, v, now) {
   drafts[id] = v; pending[id] = v; ls.set('vlab_nano_pending', pending);
   saveState = 'saving'; paintSave();
@@ -132,6 +157,9 @@ async function flush() {
   try {
     const res = await api.save(WEEK, batch, viewName());
     st = res;
+    const sent = sentMap(); // что сохранено этим студентом: по этому списку пропавший ответ отправится снова
+    for (const id of res.saved || []) { if (batch[id] == null || batch[id] === '') delete sent[id]; else if (id in batch) sent[id] = batch[id]; }
+    sentStore(sent);
     const closed = res.closed || []; // занятие закрыли, пока студент печатал
     for (const id of Object.keys(batch)) if (!(id in pending) && (same(drafts[id], items()[id] && items()[id].v) || drafts[id] === '' || (res.locked || []).includes(id) || closed.includes(id))) delete drafts[id];
     if ((res.locked || []).length) toast(t('lockedNote'));
@@ -300,17 +328,20 @@ function pageGate() {
 }
 
 /* ---------- выбор команды ---------- */
+/** Команда, в которой этот студент был в прошлый раз (если сервер вдруг ответил «команды нет»). */
+const lastTeam = () => { const x = ls.get('vlab_nano_team', null); return x && x.code === st.code && x.group === st.group ? x.team : 0; };
 function pageTeam() {
   const sizes = {}; (st.teams || []).forEach((x) => { sizes[x.team] = x.size; });
   const m = maxSize();
+  const was = st.team ? 0 : lastTeam();
   let btns = '';
   // Команды своей группы: с 1 по столько, сколько задал преподаватель. Заполненную выбрать нельзя.
   for (let n = 1; n <= maxTeams(); n++) {
     const k = sizes[n] || 0, mine = st.team === n, full = k >= m && !mine;
-    btns += `<button type="button" data-act="join" data-v="${n}"${full ? ' disabled' : ''}${mine ? ' class="mine"' : ''}><b>${n}</b><span>${mine ? esc(t('teamMine')) : full ? esc(t('teamFull')) : k + ' / ' + m}</span></button>`;
+    btns += `<button type="button" data-act="join" data-v="${n}"${full ? ' disabled' : ''}${mine || was === n ? ' class="mine"' : ''}><b>${n}</b><span>${mine ? esc(t('teamMine')) : full ? esc(t('teamFull')) : was === n ? esc(t('teamWas')) : k + ' / ' + m}</span></button>`;
   }
   return `<div class="phead"><div class="eyebrow">${esc(t('practice'))}${st.group ? ' · ' + esc(st.group) : ''}</div><h1>${esc(t('chooseTeam'))}</h1><p class="lead">${esc(t('chooseTeamText', { n: m }))}</p></div>
-  <div class="panel hi"><div class="teams">${btns}</div>${st.team ? `<p style="margin:16px 0 0"><button type="button" class="linkbtn" data-act="stayTeam">${esc(t('teamStay'))}</button></p>` : ''}</div>`;
+  <div class="panel hi">${was ? `<div class="note warn" role="alert" style="margin-bottom:16px">${esc(t('teamLost', { n: was }))}</div>` : ''}<div class="teams">${btns}</div>${st.team ? `<p style="margin:16px 0 0"><button type="button" class="linkbtn" data-act="stayTeam">${esc(t('teamStay'))}</button></p>` : ''}</div>`;
 }
 
 /* ---------- главная комнаты ---------- */
@@ -545,7 +576,12 @@ async function act(a, v, el) {
   if (a === 'gateTrial') { api.trialApprove(); await load(true); render(); return; }
   if (a === 'reload') { await load(); render(); return; }
   if (a === 'demo') { const d = '7' + String(Math.floor(Math.random() * 1e6)).padStart(6, '0'); await doLogin(d + luhnDigit(d)); return; }
-  if (a === 'join') { try { st = await api.join(+v, WEEK); choosing = false; } catch (e) { if (e.code !== 'no_access') toast(errText(e)); if (e.code === 'nano_locked') choosing = false; await load(true); } render(); return; }
+  if (a === 'join') {
+    if (joining) return;
+    joining = true; document.querySelectorAll('.teams button').forEach((b) => { b.disabled = true; });
+    try { st = await api.join(+v, WEEK); choosing = false; rememberTeam(); } catch (e) { if (e.code !== 'no_access') toast(errText(e)); if (e.code === 'nano_locked') choosing = false; await load(true); }
+    joining = false; render(); return;
+  }
   if (a === 'changeTeam') { choosing = true; render(); poll(); return; }
   if (a === 'stayTeam') { choosing = false; render(); return; }
   if (a === 'trialOpen') { api.trialOpen(+v); await load(true); render(); return; }
@@ -619,6 +655,7 @@ async function poll() {
   const before = snap(), openBefore = JSON.stringify(st.open), teamBefore = st.team, hereOpen = r.name === 'lesson' && isOpen(r.n);
   await load(true);
   if (!st) { if (gate) render(); return; }
+  heal();
   if (snap() === before) return;
   // На странице занятия студент может печатать — её целиком перерисовываем, только если открылось или закрылось само это занятие.
   if (r.name === 'lesson' && st.team && !choosing && st.team === teamBefore && isOpen(r.n) === hereOpen) {
