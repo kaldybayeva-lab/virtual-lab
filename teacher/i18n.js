@@ -206,6 +206,7 @@ export const S = {
   nvYes: { ru: 'Да, вернуть', kk: 'Иә, қайтару', en: 'Yes, return' },
   nvAnswers: { ru: 'Ответы', kk: 'Жауаптар', en: 'Answers' },
   nvMember: { ru: 'Участник', kk: 'Қатысушы', en: 'Member' },
+  nvRole: { ru: 'роль в проекте', kk: 'жобадағы рөлі', en: 'project role' },
   nvNow: { ru: 'Сейчас', kk: 'Қазір', en: 'Now' },
   nvPart: { ru: 'Своя часть', kk: 'Өз бөлігі', en: 'Own part' },
   nvTeamCol: { ru: 'Команда', kk: 'Команда', en: 'Team' },

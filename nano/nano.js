@@ -5,7 +5,7 @@ import { formatCode, luhnDigit } from '../app/code.js';
 import { esc } from '../app/dom.js';
 import { S, WEEKS, ROLES } from './texts.js';
 import { createParticles } from './particles.js';
-import { OBJECTS, DIM, COMP, ORIGIN, DRUGS, PARTS, drugById, objectOk, objectFilled, massOk, moleculesOk, ownerOf } from './data/week1.js';
+import { OBJECTS, DIM, COMP, ORIGIN, DRUGS, PARTS, drugById, objectOk, objectFilled, massOk, moleculesOk, npMassOk, npMoleculesOk, npCountOk, ownerOf } from './data/week1.js';
 
 const WEEK = 'w1';
 const app = document.getElementById('app');
@@ -376,7 +376,7 @@ const submitBlock = (lesson, label) => (submitted(lesson)
 const READY = {
   l1: () => OBJECTS.every((o) => objectFilled(val(o.id))),
   l2: () => String(val('l2.m') == null ? '' : val('l2.m')).trim() !== '' && textFilled('l2.form') && textFilled('l2.nano') && textFilled('l2.form.s') && textFilled('l2.nano.s'),
-  l3: () => { const n = val('l3.n') || {}; return !!n.a && !!n.e && textFilled('l3.pain') && textFilled('l3.sum'); },
+  l3: () => ['l3.n', 'l3.pm', 'l3.pn', 'l3.pc'].every((id) => { const n = val(id) || {}; return !!n.a && !!n.e; }) && textFilled('l3.pain') && textFilled('l3.sum'),
 };
 
 /* --- занятие 1 --- */
@@ -463,6 +463,12 @@ function lesson3() {
     <div data-dyn="l3"></div>`;
 }
 DYN.role = () => { const n = Math.min(st.size, ROLES.length) || 1; const r = ROLES[(st.index - 1 + n) % n]; return `<div class="note">${esc(t('nextRole'))} <b>${esc(tr(r.name))}</b></div>`; };
+/** Ответ в виде a × 10ⁿ с кнопкой «Проверить»: sym — что считаем (m, N, n), ok — проверка ответа, unit — единица. */
+function sciPart(id, title, text, sym, ok, unit) {
+  const v = val(id) || {};
+  const res = v.a != null && v.a !== '' && v.e != null && v.e !== '' ? ok(v) : null;
+  return partBox(id, 'l3', title, esc(text), (edit) => `<div class="sci"><span>${sym} =</span><input type="text" inputmode="decimal" data-id="${id}" data-f="a" value="${esc(v.a == null ? '' : v.a)}" aria-label="a"${edit ? '' : ' disabled'}><span>× 10</span><input class="exp" type="text" data-id="${id}" data-f="e" value="${esc(v.e == null ? '' : v.e)}" aria-label="n" autocapitalize="off" autocomplete="off"${edit ? '' : ' disabled'}>${unit ? `<span>${esc(unit)}</span>` : ''}${edit ? `<button class="btn sm" type="button" data-act="checkNum" data-v="${id}">${esc(t('check'))}</button>` : ''}</div>${res === null || (id in pending) ? '' : `<div class="fb ${res ? 'okc' : 'noc'}" role="status">${res ? '✓ ' + esc(t('right')) : '✗ ' + esc(t('npNo'))}</div>`}`, partOwner(id));
+}
 DYN.l3 = () => {
   const d = drugById(st.drug);
   if (!d) return `<section class="panel hi"><h2>${esc(t('stepTitle'))}</h2><div class="note warn">${esc(t('needDrug'))}</div><p style="margin-top:14px"><a class="btn pri" href="#/${WEEK}/2">${esc(t('lessonN', { n: 2 }))} ${ICON.arrow}</a></p></section>`;
@@ -477,6 +483,10 @@ DYN.l3 = () => {
     ${submitted('l3') ? `<div class="note good">${esc(t('passportDone'))}</div>` : ''}
     <div class="part" data-part="l3.find"><div class="hd"><h3>${esc(t('findTitle'))}</h3><span class="tag ${mOk ? 'done' : ''}">${mOk ? '✓' : '…'}</span></div><p class="mut">M = <b class="strongc">${m != null && m !== '' ? esc(m) : '—'}</b> ${esc(t('gmol'))} <span class="small">(${esc(t('fromL2'))})</span></p></div>
     ${partBox('l3.n', 'l3', t('pcTitle'), esc(t('pcText')), (edit) => `<div class="sci"><span>N =</span><input type="text" inputmode="decimal" data-id="l3.n" data-f="a" value="${esc(nv.a == null ? '' : nv.a)}" aria-label="a"${edit ? '' : ' disabled'}><span>× 10</span><input class="exp" type="text" inputmode="numeric" data-id="l3.n" data-f="e" value="${esc(nv.e == null ? '' : nv.e)}" aria-label="n"${edit ? '' : ' disabled'}>${edit ? `<button class="btn sm" type="button" data-act="checkNum" data-v="l3.n">${esc(t('check'))}</button>` : ''}</div>${nOk === null || ('l3.n' in pending) ? '' : `<div class="fb ${nOk ? 'okc' : 'noc'}" role="status">${nOk ? '✓ ' + esc(t('right')) : '✗ ' + esc(t('pcNo'))}</div>`}`, partOwner('l3.n'))}
+    <div class="part" data-part="l3.np"><div class="hd"><h3>${esc(t('npTitle'))}</h3></div><p class="mut">${esc(t('npText'))}</p></div>
+    ${sciPart('l3.pm', t('np1Title'), t('np1Text'), 'm', npMassOk, t('gram'))}
+    ${sciPart('l3.pn', t('np2Title'), t('np2Text'), 'N', (v) => npMoleculesOk(d, v), '')}
+    ${sciPart('l3.pc', t('np3Title'), t('np3Text'), 'n', npCountOk, '')}
     ${partBox('l3.pain', 'l3', t('ppTitle'), esc(t('ppText')), (edit) => textArea('l3.pain', edit, false), partOwner('l3.pain'))}
     ${partBox('l3.sum', 'l3', t('psTitle'), esc(t('psText')), (edit) => textArea('l3.sum', edit, false), 0)}
     ${submitBlock('l3', t('submit3'))}

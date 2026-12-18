@@ -89,7 +89,7 @@ export function moleculesOk(d, v) {
   return d.m.some(([m]) => { const key = 1e-3 / m * NA; return Math.abs(n - key) / key <= 0.03; });
 }
 export function parseNum(x) {
-  const s = String(x == null ? '' : x).replace(/\s/g, '').replace(',', '.').replace('−', '-');
+  const s = String(x == null ? '' : x).replace(/\s/g, '').replace(',', '.').replace(/[−–—]/g, '-'); // минус с клавиатуры телефона бывает длинным
   if (!/^-?\d+(\.\d+)?$/.test(s)) return null;
   return Number(s);
 }
@@ -101,6 +101,25 @@ export const PARTS = [
   { id: 'l2.nano', lesson: 2, kind: 'text' },
   { id: 'l3.n', lesson: 3, kind: 'mol' },
   { id: 'l3.pain', lesson: 3, kind: 'text' },
+  // расчёт «сколько препарата несёт одна наночастица» — три шага, по одному участнику на шаг
+  { id: 'l3.pm', lesson: 3, kind: 'sci' },
+  { id: 'l3.pn', lesson: 3, kind: 'sci' },
+  { id: 'l3.pc', lesson: 3, kind: 'sci' },
 ];
+/** Наночастица для расчёта: шар диаметром 100 нм, плотность полимера 1,2 г/см³, препарат — 10 % массы. */
+export const NP = { d: 100, rho: 1.2, load: 0.1 };
+/** Масса одной такой частицы, г: ρ · 4/3 · π · r³ (r — в сантиметрах). */
+export const npMass = () => NP.rho * (4 / 3) * Math.PI * Math.pow((NP.d / 2) * 1e-7, 3);
+/** Ответ в записи a × 10ⁿ ({a, e}) совпадает с key в пределах допуска (по умолчанию 5 %). */
+export function sciOk(v, key, tol = 0.05) {
+  if (!v) return false;
+  const a = parseNum(v.a), e = parseNum(v.e);
+  if (a == null || e == null) return false;
+  return Math.abs(a * Math.pow(10, e) - key) / key <= tol;
+}
+/** Шаг 1: масса частицы. Шаг 2: молекул препарата в частице. Шаг 3: частиц на 1 мг препарата. */
+export const npMassOk = (v) => sciOk(v, npMass());
+export const npMoleculesOk = (d, v) => d.m.some(([m]) => sciOk(v, (NP.load * npMass()) / m * NA));
+export const npCountOk = (v) => sciOk(v, 1e-3 / (NP.load * npMass()));
 /** Чья часть: номер участника (1…size) для k-й части. */
 export const ownerOf = (k, size) => (size > 0 ? (k % size) + 1 : 1);

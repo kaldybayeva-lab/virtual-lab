@@ -271,3 +271,7 @@ table.nans th{font-weight:600;width:34%}
 .nhw .ans{white-space:pre-wrap;overflow-wrap:anywhere}
 .nhwact{gap:6px 8px;align-items:center}
 .nhwact input{flex:1 1 100%;order:-1;min-width:0;min-height:40px} /* комментарий — отдельной строкой над кнопками */
+
+/* Роль участника в проекте — под именем */
+table.nmem .role{color:var(--accent);font-weight:600;margin-top:2px}
+table.nmem td:nth-child(4){min-width:128px}

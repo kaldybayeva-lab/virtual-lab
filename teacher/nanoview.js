@@ -1,7 +1,7 @@
 // Кабинет преподавателя, комната «Нанотехнология»: группы, команды, кто что делает сейчас и что прислано.
 // Данные — ответ сервера nanoOverview. ФИО берутся только из списка в этом браузере (x.who), на сервере их нет.
-import { OBJECTS, objectFilled, objectOk, DRUGS, drugById, massOk, moleculesOk, PARTS, ownerOf, DIM, COMP, ORIGIN } from '../nano/data/week1.js';
-import { S as ROOM } from '../nano/texts.js';
+import { OBJECTS, objectFilled, objectOk, DRUGS, drugById, massOk, moleculesOk, npMassOk, npMoleculesOk, npCountOk, PARTS, ownerOf, DIM, COMP, ORIGIN } from '../nano/data/week1.js';
+import { S as ROOM, ROLES } from '../nano/texts.js';
 
 export const WEEK = 'w1';
 const LESSONS = [1, 2, 3];
@@ -73,7 +73,9 @@ export function nanoView(x) {
       const v = (id) => (it[id] ? it[id].v : undefined);
       const size = Math.max(1, tm.members.length);
       const idx = (code) => tm.members.indexOf(String(code)) + 1;
-      const has = (id) => (id === 'l2.m' ? v(id) != null && String(v(id)).trim() !== '' : id === 'l3.n' ? !!(v(id) && v(id).a) : String(v(id) || '').trim().length >= 3);
+      const isSci = (id) => ['l3.n', 'l3.pm', 'l3.pn', 'l3.pc'].includes(id); // ответы в виде a × 10ⁿ
+      const has = (id) => (id === 'l2.m' ? v(id) != null && String(v(id)).trim() !== '' : isSci(id) ? !!(v(id) && v(id).a) : String(v(id) || '').trim().length >= 3);
+      const sci = (id, ok) => { const a = v(id); return a && a.a ? `${esc(a.a)} × 10^${esc(a.e)} ${mark(ok(a))}<div class="small muted">${it[id] ? x.who(it[id].by) : ''}</div>` : '<span class="muted">—</span>'; };
       const filled = OBJECTS.filter((o) => objectFilled(v(o.id))).length;
       const right = OBJECTS.filter((o) => objectOk(o, v(o.id))).length;
       const started = (n) => Object.keys(it).some((id) => id.startsWith('l' + n + '.')) || (n === 2 && !!tm.drug);
@@ -98,7 +100,7 @@ export function nanoView(x) {
         }
         if (n === 2) return `<table class="nans"><tbody><tr><th>${esc(rt('pfTitle'))}</th><td>${txt('l2.form')}</td></tr><tr><th>${esc(rt('pnTitle'))}</th><td>${txt('l2.nano')}</td></tr></tbody></table>`;
         const hw = Object.keys(it).filter((id) => /^l9\.hw\d$/.test(id)).map((id) => `<div class="ans">${esc(it[id].v)}</div><div class="small muted">${x.who(it[id].by)}</div>`).join('') || '<span class="muted">—</span>';
-        return `<table class="nans"><tbody><tr><th>${esc(rt('ppTitle'))}</th><td>${txt('l3.pain')}</td></tr><tr><th>${esc(rt('psTitle'))}</th><td>${txt('l3.sum')}</td></tr><tr><th>${esc(rt('hwTitle'))}</th><td>${hw}</td></tr></tbody></table>`;
+        return `<table class="nans"><tbody><tr><th>${esc(rt('np1Title'))}</th><td>${sci('l3.pm', npMassOk)}</td></tr><tr><th>${esc(rt('np2Title'))}</th><td>${d ? sci('l3.pn', (a) => npMoleculesOk(d, a)) : '—'}</td></tr><tr><th>${esc(rt('np3Title'))}</th><td>${sci('l3.pc', npCountOk)}</td></tr><tr><th>${esc(rt('ppTitle'))}</th><td>${txt('l3.pain')}</td></tr><tr><th>${esc(rt('psTitle'))}</th><td>${txt('l3.sum')}</td></tr><tr><th>${esc(rt('hwTitle'))}</th><td>${hw}</td></tr></tbody></table>`;
       };
       const fact = (n) => {
         if (n === 1) return `${esc(tv('nvFilled', { a: filled, b: OBJECTS.length }))} · ${esc(tv('nvRight', { a: right }))}`;
@@ -141,12 +143,15 @@ export function nanoView(x) {
         const part = [tv('nvObj', { a: objs.filter((o) => objectFilled(v(o.id))).length, b: objs.length })]
           .concat(parts.length ? [tv('nvParts', { a: parts.filter(has).length, b: parts.length })] : [])
           .concat(hwIds.length ? [t('nvHwShort') + ' ' + hwMark(code)] : []).join(' · ');
-        return `<tr><td class="num">${i + 1}</td><td class="nm">${x.who(code)}</td><td>${presence(g, code, lastAt)}</td><td class="small muted">${esc(part)}</td><td>${teamSelect(g, code, tm.team)}</td></tr>`;
+        // Роль участника в проекте — та же, что сайт показывает студенту (по порядку вступления в команду).
+        const nr = Math.min(size, ROLES.length) || 1;
+        const role = ROLES[i % nr];
+        return `<tr><td class="num">${i + 1}</td><td class="nm">${x.who(code)}<div class="small role">${esc(x.tr(role.name))}</div></td><td>${presence(g, code, lastAt)}</td><td class="small muted">${esc(part)}</td><td>${teamSelect(g, code, tm.team)}</td></tr>`;
       }).join('');
 
       return `<article class="card pad nteam"><div class="row"><h3 class="grow">${esc(tv('nvTeamN', { n: tm.team }))} <span class="small muted">${tm.members.length}${cfg ? ' / ' + cfg.size : ''}</span></h3>
           <select data-ndrug="${tm.team}" data-grp="${esc(g.group)}" aria-label="${esc(rt('drug'))}"${x.busy ? ' disabled' : ''}><option value="">${esc(t('nvNoDrug'))}</option>${DRUGS.map((y) => `<option value="${y.id}"${tm.drug === y.id ? ' selected' : ''}>${esc(x.tr(y.name))}</option>`).join('')}</select></div>
-        ${tm.members.length ? `<div class="scroll"><table class="nmem"><thead><tr><th>№</th><th class="nm">${esc(t('nvMember'))}</th><th>${esc(t('nvNow'))}</th><th>${esc(t('nvPart'))}</th><th>${esc(t('nvTeamCol'))}</th></tr></thead><tbody>${members}</tbody></table></div>` : ''}
+        ${tm.members.length ? `<div class="scroll"><table class="nmem"><thead><tr><th>№</th><th class="nm">${esc(t('nvMember'))} · ${esc(t('nvRole'))}</th><th>${esc(t('nvNow'))}</th><th>${esc(t('nvPart'))}</th><th>${esc(t('nvTeamCol'))}</th></tr></thead><tbody>${members}</tbody></table></div>` : ''}
         ${lessonRows}${hwRow}</article>`;
     };
 
