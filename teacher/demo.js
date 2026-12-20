@@ -6,6 +6,7 @@
 // Тексты — объекты {ru, kk, en}: в демо они переключаются вместе с языком панели.
 import { formatCode, luhnDigit } from '../app/code.js';
 import { OBJECTS } from '../nano/data/week1.js';
+import { TECHS } from '../nano/data/week2.js';
 
 const L = (ru, kk, en) => ({ ru, kk, en });
 const MARK = { ru: ' (пример)', kk: ' (мысал)', en: ' (example)' };
@@ -327,12 +328,20 @@ export function buildDemoData(now = Date.now()) {
     OBJECTS.slice(0, count).forEach((o, i) => { items[o.id] = { v: bad.includes(o.n) ? wrong(o) : right(o), by: members[i % members.length], at: now - ago - (count - i) * 40000 }; });
     return items;
   };
+  // Вторая неделя: карточки технологий (bad — номера с ошибкой в «пути»), входной тест у каждого свой, голоса «инвесторов».
+  const fillTechs = (members, count, bad, ago) => {
+    const items = {};
+    TECHS.slice(0, count).forEach((o, i) => { items[o.id] = { v: { w: bad.includes(o.n) ? (o.w[0] === 'td' ? 'bu' : 'td') : o.w[0], p: o.p[0], r: o.r[0] }, by: members[i % members.length], at: now - ago - (count - i) * 30000 }; });
+    return items;
+  };
+  const own = (list, prefix, vals, ago) => Object.fromEntries(vals.map((v, i) => [prefix + (i + 1), { v, by: list[i], at: now - ago - i * 20000 }]));
+  const test = (a) => ({ a, s: String(a.split('').filter((x) => x === '0').length) });
   const t1 = [code(10), code(11), code(12)];
   const t2 = [code(16), code(17), code(18), code(19)];
   const nano = {
     groups: [{
       group: 'ФП-41',
-      cfg: { teams: 5, size: 5, open: ['w1.l1'] },
+      cfg: { teams: 5, size: 5, open: ['w1.l1', 'w2.l1'] },
       teams: [
         { team: 1, drug: 'paclitaxel', members: t1, work: { w1: {
           items: { ...fillObjs(t1, 18, [4, 9, 15], 12 * 60000),
@@ -341,8 +350,12 @@ export function buildDemoData(now = Date.now()) {
             'l9.hw3': { v: 'https://doi.org/10.1016/example-3 — альбумин нанобөлшектері (Abraxane) аллергиялық реакцияны азайтады.', by: t1[2], at: now - 40 * 60000 } },
           submitted: { l1: now - 12 * 60000 },
           review: { 'l9.hw1': { st: 'ok', c: '', at: now - 2 * h }, 'l9.hw3': { st: 'fixed', c: 'Сілтеме ашылмайды — дұрысын қойыңыз.', at: now - 40 * 60000 } },
-          updatedAt: now - 12 * 60000 } } },
-        { team: 2, drug: '', members: t2, work: { w1: { items: fillObjs(t2, 11, [3], 40000), submitted: {}, updatedAt: now - 40000 } } },
+          updatedAt: now - 12 * 60000 }, w2: {
+          items: { ...fillTechs(t1, 9, [5], 60000), ...own(t1, 'l9.t', [test('00000'), test('01000'), test('10020')], 9 * 60000), ...own(t1, 'l9.v', ['2', '2'], 30000),
+            'l1.demo': { v: 'Қағаз бөліктері әртүрлі, ал тізбектер бірдей, бірақ саны аз.', by: t1[0], at: now - 5 * 60000 } },
+          submitted: {}, updatedAt: now - 30000 } } },
+        { team: 2, drug: '', members: t2, work: { w1: { items: fillObjs(t2, 11, [3], 40000), submitted: {}, updatedAt: now - 40000 },
+          w2: { items: { ...fillTechs(t2, 4, [], 30000), ...own(t2, 'l9.t', [test('00100'), test('00000')], 8 * 60000), ...own(t2, 'l9.v', ['1', '1', '1'], 20000) }, submitted: {}, updatedAt: now - 20000 } } },
       ],
       idle: [code(15)],
       // «сколько секунд назад» — время пересчитывается при каждом запросе, чтобы пример оставался живым

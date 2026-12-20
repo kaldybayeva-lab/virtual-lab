@@ -283,3 +283,40 @@ table.roles th{letter-spacing:0;text-transform:none;font-size:14px;color:var(--i
 .lesson.locked .t{color:var(--mut)}
 .lesson.locked .s{display:block;font-size:12.5px;color:var(--dim);margin-top:6px}
 .lesson.locked .linkbtn{margin-top:8px;font-size:12.5px;text-align:left}
+
+/* ---------- 2-апта: тест, рисунок «два пути», цепочка этапов, «найди ошибку», переход между неделями ---------- */
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 44px;margin-top:18px}
+.two svg{display:block;width:100%;max-width:340px;height:auto;color:var(--mut)}
+.two svg text{font-size:12px;fill:var(--dim)}
+.two h3{margin-top:12px}
+.two p{margin:0}
+.tq{margin-top:20px}
+.tq p{margin:0 0 8px}
+.opts.col{flex-direction:column;align-items:stretch;gap:6px}
+.opts.col button{text-align:left;padding:10px 14px;line-height:1.4;color:var(--ink)}
+.opts button.ok{color:var(--ok-ink);box-shadow:inset 0 0 0 1px var(--ok-line)}
+.opts button.no{color:var(--bad-ink);box-shadow:inset 0 0 0 1px var(--bad-line)}
+.opts button:disabled{cursor:default;opacity:1}
+.chain{list-style:none;margin:10px 0 0;padding:0}
+.chain li{display:flex;align-items:center;gap:12px;padding:9px 0;border-top:1px solid var(--line);line-height:1.45}
+.chain li:first-child{border-top:0}
+.chain .n{flex:0 0 24px;font-weight:300;font-size:20px;color:var(--dim)}
+.chain .mv{display:flex;gap:6px;flex:0 0 auto}
+.chain .mv .btn{min-height:40px;min-width:40px;padding:0;font-size:12px}
+.sents{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.sents button{display:flex;gap:12px;width:100%;text-align:left;padding:10px 12px;border-radius:12px;border:0;cursor:pointer;background:var(--soft);box-shadow:inset 0 0 0 1px var(--line);line-height:1.45;color:var(--ink);font:inherit}
+.sents button:hover:not(:disabled){box-shadow:inset 0 0 0 1px var(--cy2)}
+.sents button[aria-pressed=true]{background:var(--warn-bg);box-shadow:inset 0 0 0 1px var(--warn-line)}
+.sents button:disabled{cursor:default;opacity:1}
+.sents .n{flex:0 0 20px;color:var(--dim)}
+.sents .fixk{display:block;margin-top:4px;font-size:13.5px;color:var(--ok-ink)}
+.week.go,.week.go:not(.open){opacity:1}
+.week.go a{display:flex;align-items:center;gap:14px;flex:1 1 auto;color:inherit;text-decoration:none}
+.week.go a:hover .t{color:var(--cy)}
+.week .goto{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--cy2);white-space:nowrap}
+@media (max-width:640px){.two{grid-template-columns:1fr}.chain li{flex-wrap:wrap}.chain .grow{flex:1 1 70%}}
+/* карточка роли вверху занятия */
+.rolecard{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;margin:6px 0 4px;padding:14px 0 14px 16px;border-left:2px solid var(--cy)}
+.rolecard .k{flex:1 0 100%;font-size:12px;font-weight:600;letter-spacing:.22em;text-transform:uppercase;color:var(--cy)}
+.rolecard b{font-weight:300;font-size:26px;line-height:1.15;letter-spacing:-.01em}
+.rolecard .mut{flex:1 1 320px;font-size:14.5px}

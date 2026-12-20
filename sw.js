@@ -1,6 +1,6 @@
 /* Офлайн-кэш виртуальной лаборатории. При каждом релизе меняйте CACHE и APP_VERSION в config.js.
    CORE — все файлы приложения, работ и панели (тест tests/sw.test.js проверяет, что список полный). */
-const CACHE = 'vlab-v1.5.6';
+const CACHE = 'vlab-v1.6.0';
 const CORE = [
   "./",
   "index.html",
@@ -19,9 +19,13 @@ const CORE = [
   "nano/texts.js",
   "nano/particles.js",
   "nano/data/week1.js",
+  "nano/data/week2.js",
   "nano/media/l1.webp",
   "nano/media/l2.webp",
   "nano/media/l3.webp",
+  "nano/media/w2l1.svg",
+  "nano/media/w2l2.svg",
+  "nano/media/w2l3.svg",
   "nano/media/hair-kk.webp",
   "nano/media/hair-ru.webp",
   "nano/media/dim-kk.webp",

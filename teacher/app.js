@@ -9,12 +9,12 @@ import { createDemoClient, DEMO_NAMES } from './demo.js';
 import { requestsCsv, reportsCsv, studentsCsv } from './csv.js';
 import { normalizeCode, formatCode } from '../app/code.js';
 import { createNames, namesCsv, namesFromTable } from './names.js';
-import { nanoView } from './nanoview.js';
+import { nanoView, BUILT as NANO_WEEKS } from './nanoview.js';
 
 const REFRESH_MS = 30000;
 const LIVE_MS = 15000;      // вкладка «Сейчас» обновляется чаще
 const LIVE_ACTIVE_MS = 4 * 60000; // отметка свежее 4 минут — студент сейчас на сайте
-const KEY = { lang: 'vlab_teacher_lang', theme: 'vlab_teacher_theme', token: 'vlab_teacher_token', room: 'vlab_teacher_room' };
+const KEY = { lang: 'vlab_teacher_lang', theme: 'vlab_teacher_theme', token: 'vlab_teacher_token', room: 'vlab_teacher_room', nanoWeek: 'vlab_teacher_nano_week', nanoLot: 'vlab_teacher_nano_lot' };
 
 /* ---------- хранение ---------- */
 const ls = {
@@ -34,6 +34,8 @@ const st = {
   mode: 'login', token: '', tab: 'requests', loading: false, lastUpdate: 0,
   room: ['organic', 'polymer', 'nano'].includes(ls.get(KEY.room)) ? ls.get(KEY.room) : 'organic', // у каждой комнаты свои вкладки
   nano: null, nanoErr: '', nanoSkew: 0, nanoAt: 0, nanoBusy: false, nanoOpen: new Set(), nanoAsk: '', nanoDrafts: {},
+  nanoWeek: NANO_WEEKS.includes(ls.get(KEY.nanoWeek)) ? ls.get(KEY.nanoWeek) : NANO_WEEKS[NANO_WEEKS.length - 1], // какая неделя «Нано» показана в «Командах»
+  nanoLot: ss.get(KEY.nanoLot) || {},   // жребий докладчиков: {группа: {команда: код}} — только в этой вкладке
   requests: [], reports: [], students: [], studentsAccess: 'all', settings: null, draft: null, dirty: false,
   bulkBusy: false,
   f: { kind: '', status: 'pending', group: '', lab: '', grade: '', q: '', cgroup: '', cnew: '' },
@@ -820,7 +822,7 @@ function viewNano() {
     data: st.f.group ? { ...st.nano, groups: (st.nano.groups || []).filter((g) => g.group === st.f.group) } : st.nano, // выбранная кнопкой группа
     now: Date.now() - st.nanoSkew, lang: st.lang, t, tv, esc, tr,
     who: (code) => whoHtml(code), ago: fmtAgo, time: (ms) => new Date(ms).toLocaleTimeString(LOCALE[st.lang], { hour: '2-digit', minute: '2-digit' }),
-    open: st.nanoOpen, ask: st.nanoAsk, drafts: st.nanoDrafts, busy: st.nanoBusy,
+    open: st.nanoOpen, ask: st.nanoAsk, drafts: st.nanoDrafts, busy: st.nanoBusy, week: st.nanoWeek, lot: st.nanoLot,
     old: !(st.nano.groups || []).every((g) => g.cfg), // сервер до 1.4.2 настроек группы не отдаёт
   });
 }
@@ -1132,13 +1134,28 @@ document.addEventListener('click', (ev) => {
       if (st.tab === 'live') loadActivity(); else if (st.tab === 'teams') loadNano(); else if (st.tab === 'codes') { loadCodes(); loadAll(true); } else loadAll(); break;
     case 'nanoLesson':
       nanoDo('nanoConfig', { group: el.dataset.grp, lesson: v, on: el.dataset.on === '1' }, el.dataset.grp + ' · ' + tv(el.dataset.on === '1' ? 'nvLessonOn' : 'nvLessonOff', { n: v.slice(-1) })); break;
+    case 'nanoWeek':
+      st.nanoWeek = NANO_WEEKS.includes(v) ? v : st.nanoWeek; ls.set(KEY.nanoWeek, st.nanoWeek); st.nanoAsk = ''; render(); break;
+    case 'nanoLot': { // жребий: в каждой команде группы — один случайный участник
+      const g = ((st.nano && st.nano.groups) || []).find((y) => y.group === el.dataset.grp);
+      if (!g) break;
+      const pick = {};
+      g.teams.forEach((tm) => { if (tm.members.length) pick[tm.team] = tm.members[Math.floor(Math.random() * tm.members.length)]; });
+      st.nanoLot = { ...st.nanoLot, [g.group]: pick }; ss.set(KEY.nanoLot, st.nanoLot); render(); break;
+    }
+    case 'nanoLotClear': {
+      const rest = { ...st.nanoLot }; delete rest[el.dataset.grp];
+      st.nanoLot = rest; ss.set(KEY.nanoLot, st.nanoLot); render(); break;
+    }
+    case 'nanoTeamOpen': // занятия недели — только отмеченным командам (или всем, если не отмечена ни одна)
+      nanoDo('nanoConfig', { group: el.dataset.grp, lesson: v, on: el.dataset.on === '1' }, t('nvSaved')); break;
     case 'nanoAns':
       if (st.nanoOpen.has(v)) st.nanoOpen.delete(v); else st.nanoOpen.add(v);
       render(); break;
     case 'nanoReview': {
       // Домашнее задание одного студента: зачесть, вернуть на доработку (с комментарием) или снять решение.
       const dk = el.dataset.dk || '';
-      const data = { group: el.dataset.grp, team: Number(el.dataset.team), week: 'w1', id, status: v || '', comment: v === 'redo' ? (st.nanoDrafts[dk] || '').trim() : '' };
+      const data = { group: el.dataset.grp, team: Number(el.dataset.team), week: st.nanoWeek, id, status: v || '', comment: v === 'redo' ? (st.nanoDrafts[dk] || '').trim() : '' };
       if (v === 'redo') delete st.nanoDrafts[dk];
       nanoDo('nanoReview', data, t(v === 'ok' ? 'nvHwOk' : v === 'redo' ? 'nvHwRedo' : 'nvSaved')); break;
     }
@@ -1147,7 +1164,7 @@ document.addEventListener('click', (ev) => {
     case 'nanoAskNo':
       st.nanoAsk = ''; render(); break;
     case 'nanoReopenYes':
-      nanoDo('nanoReopen', { group: el.dataset.grp, team: Number(el.dataset.team), week: 'w1', lesson: v }); break;
+      nanoDo('nanoReopen', { group: el.dataset.grp, team: Number(el.dataset.team), week: st.nanoWeek, lesson: v }); break;
     case 'f':
       st.f[el.dataset.k] = v; render(); break;
     case 'ans':

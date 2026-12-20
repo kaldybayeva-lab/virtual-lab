@@ -275,3 +275,12 @@ table.nans th{font-weight:600;width:34%}
 /* Роль участника в проекте — под именем */
 table.nmem .role{color:var(--accent);font-weight:600;margin-top:2px}
 table.nmem td:nth-child(4){min-width:128px}
+
+/* «Нано»: переключатель недель и докладчик по жребию */
+.nweeks{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.nweeks .b{display:inline-flex;align-items:baseline;gap:8px;text-align:left}
+.nweeks .b.on{border-color:var(--accent);color:var(--accent)}
+.nweeks .b .small{font-weight:400}
+.nspeaker{margin:8px 0 0;padding:8px 10px;border-radius:10px;background:var(--soft);border:1px solid var(--line)}
+.nroles{margin:0 0 12px}
+.nroles table.nans td,.nroles table.nans th{vertical-align:top;min-width:150px}
