@@ -255,6 +255,11 @@ table.nmem select{min-height:36px;padding:2px 6px}
 .pres .dot{width:9px;height:9px;border-radius:50%;background:var(--line-2);flex:none}
 .pres.on{color:var(--ink)}
 .pres.on .dot{background:var(--good);box-shadow:0 0 0 3px var(--good-soft)}
+.attbox{width:34px;height:34px;min-height:0;padding:0;border-radius:8px;border:1.5px solid var(--line-2);background:var(--panel);color:var(--good);font:700 17px/1 var(--f-body);cursor:pointer;touch-action:manipulation}
+.attbox.on{border-color:var(--good);background:var(--good-soft)}
+.attbox:hover:not(:disabled){border-color:var(--accent)}
+.attbox:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+table.nmem td.att,table.nmem th.att{width:1%;text-align:center}
 .nlesson{border-top:1px solid var(--line);padding:8px 0 2px}
 .nlesson .row{gap:6px 10px;align-items:center}
 .nansbox{overflow-x:auto;margin:8px 0}

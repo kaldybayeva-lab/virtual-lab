@@ -124,7 +124,12 @@ async function load(quiet, light) {
   if (!api.me()) { st = null; gate = null; return; }
   if (!quiet) { busy = true; render(); }
   const w = WEEK; // пока ждали ответа, студент мог перейти на другую неделю — тогда этот ответ уже не нужен
-  try { const got = await api.state(w, viewName()); if (w !== WEEK) return; st = got; loadErr = null; gate = null; rememberTeam(); }
+  const wasAbsent = !!(st && st.absent);
+  try {
+    const got = await api.state(w, viewName()); if (w !== WEEK) return; st = got; loadErr = null; gate = null; rememberTeam();
+    // Преподаватель отметил студента на занятии: ответы, которые копились на устройстве, уходят на сервер.
+    if (wasAbsent && !got.absent && got.team && Object.keys(pending).length) { Object.assign(drafts, pending); setTimeout(flush, 0); }
+  }
   catch (e) {
     if (w !== WEEK) return;
     if (e.code === 'bad_code') { api.logout(); st = null; gate = null; loadErr = null; }
@@ -155,7 +160,7 @@ const sentKey = () => (st && st.team ? [st.code, st.group, st.team, WEEK].join('
 function sentMap() { const all = ls.get(sentLs(), {}); return (all && all.k === sentKey() && all.items) || {}; }
 function sentStore(map) { if (sentKey()) ls.set(sentLs(), { k: sentKey(), items: map }); }
 function heal() {
-  if (!st || !st.team || api.trial) return;
+  if (!st || !st.team || st.absent || api.trial) return;
   const sent = sentMap(); let n = 0, changed = false;
   for (const [id, v] of Object.entries(sent)) {
     const lesson = id.split('.')[0];
@@ -177,6 +182,7 @@ function queueSave(id, v, now) {
 }
 async function flush() {
   clearTimeout(saveTimer);
+  if (st && st.absent && !api.trial) { saveState = 'idle'; paintSave(); return; } // не отмечен на занятии: ответы ждут на устройстве, сервер их всё равно не примет
   const batch = pending; if (!Object.keys(batch).length) { saveState = 'idle'; paintSave(); return; }
   pending = {}; saveState = 'saving'; paintSave();
   const w = WEEK;
@@ -198,6 +204,7 @@ async function flush() {
     if (w !== WEEK) { ls.set(pendKey(w), { ...batch, ...ls.get(pendKey(w), {}) }); return; } // допишется, когда студент вернётся на ту неделю
     pending = { ...batch, ...pending }; ls.set(pendKey(), pending);
     if (e.code === 'no_access') { saveState = 'error'; await load(true); render(); return; } // доступ закрыли: ответы останутся в браузере
+    if (e.code === 'nano_absent') { saveState = 'idle'; await load(true); render(); return; } // преподаватель не отметил студента: ответы остаются в браузере и уйдут после отметки
     if (e.transient) { saveState = 'error'; saveTimer = setTimeout(flush, 8000); } else { saveState = 'idle'; pending = {}; ls.set(pendKey(), pending); toast(errText(e)); }
   }
   paintSave();
@@ -236,7 +243,7 @@ function topbar() {
 }
 function footer() {
   const a = CONFIG.AUTHOR_SHORT || CONFIG.AUTHOR || {};
-  return `<footer class="foot"><span>© ${esc(a[lang] || a.ru || '')}, ${new Date().getFullYear()} · ${esc(t('rights'))}</span><span>${api.trial ? esc(t('trialBadge')) + (CONFIG.BACKEND_URL ? ` (<a href="index.html#/teacher">${esc(t('trialExit'))}</a>)` : '') + ' · ' : ''}v${esc(CONFIG.APP_VERSION || '')} · <a href="#/teacher">${esc(t('tTitle'))}</a></span></footer>`;
+  return `<footer class="foot"><span>© ${esc(a[lang] || a.ru || '')}, ${new Date().getFullYear()} · ${esc(t('rights'))}</span><span>${api.trial ? `<button type="button" class="linkbtn" data-act="trialAbsent" data-v="1">${esc(t('trialAbsentBtn'))}</button> · ` + esc(t('trialBadge')) + (CONFIG.BACKEND_URL ? ` (<a href="index.html#/teacher">${esc(t('trialExit'))}</a>)` : '') + ' · ' : ''}v${esc(CONFIG.APP_VERSION || '')} · <a href="#/teacher">${esc(t('tTitle'))}</a></span></footer>`;
 }
 
 /* ---------- части страницы, которые обновляются без перерисовки видео ---------- */
@@ -279,13 +286,14 @@ function render() {
   else if (busy && !st && !gate) body = `<p class="boot">${esc(t('loading'))}</p>`;
   else if (gate) body = pageGate();
   else if (!st) body = `<div class="panel"><div class="note err">${esc(errText(loadErr) || t('loading'))}</div><p style="margin-top:14px"><button class="btn" data-act="reload">${esc(t('retry'))}</button></p></div>`;
+  else if (st.absent) body = pageAbsent();
   else if (!st.team || choosing) body = pageTeam();
   else if (r.name === 'lesson') body = pageLesson(r.n);
   else body = pageHome();
   app.innerHTML = topbar() + `<main id="main">${body}</main>` + footer();
   update();
   const key = viewKey();
-  particles.shape(key === 'login' || key === 'team' || key === 'gate' || key === 'shut' ? 'cloud' : key === 'teacher' ? 'wave' : key === 'l1' ? 'dendrimer' : key === 'l2' ? 'capsule' : key === 'l3' ? 'chain' : 'micelle');
+  particles.shape(key === 'login' || key === 'team' || key === 'gate' || key === 'shut' || key === 'absent' ? 'cloud' : key === 'teacher' ? 'wave' : key === 'l1' ? 'dendrimer' : key === 'l2' ? 'capsule' : key === 'l3' ? 'chain' : 'micelle');
   if (key !== shownKey) { reveal(shownKey, key); shownKey = key; if (r.name === 'lesson') window.scrollTo(0, 0); }
 }
 /** Какая страница сейчас показана (для переходов): login, team, home, l1…l3, teacher. */
@@ -295,6 +303,7 @@ function viewKey() {
   if (!api.me()) return 'login';
   if (gate) return 'gate';
   if (!st) return 'wait';
+  if (st.absent) return 'absent';
   if (!st.team || choosing) return 'team';
   return r.name === 'lesson' ? (isOpen(r.n) ? 'l' + r.n : 'shut') : 'home';
 }
@@ -345,6 +354,13 @@ let loginError = '';
 DYN.loginErr = () => (loginError ? `<div class="note err" role="alert">${esc(loginError)}</div>` : '');
 
 /* ---------- доступ в комнату ---------- */
+/** Студент не отмечен преподавателем на занятии: заданий и ответов нет, кнопки не работают. Ответы, начатые раньше, остаются в браузере. */
+function pageAbsent() {
+  const kept = Object.keys(pending).length;
+  return `<div class="phead"><div class="eyebrow">${esc(t('practice'))}</div><h1>${esc(t('absentTitle'))}</h1></div>
+    <div class="panel hi gate" style="max-width:560px"><p class="mut" role="status">${esc(t('absentText'))}</p>${kept ? `<div class="note">${esc(t('absentKept'))}</div>` : ''}
+    <p class="row" style="margin-top:16px"><button class="btn" type="button" data-act="reload">${esc(t('absentCheck'))}</button>${api.trial ? `<button class="btn pri" type="button" data-act="trialAbsent" data-v="0">${esc(t('trialPresentBtn'))}</button>` : ''}</p></div>`;
+}
 function pageGate() {
   const head = `<div class="phead"><div class="eyebrow">${esc(t('practice'))}</div><h1>${esc(t('roomTitle'))}</h1><p class="lead">${esc(t('gateLead'))}</p></div>`;
   const back = `<p class="small mut" style="margin:18px 0 0">${esc(t('gateOther'))} <a href="../index.html#rooms">${esc(t('gateBack'))}</a></p>`;
@@ -803,6 +819,7 @@ async function act(a, v, el) {
   }
   if (a === 'changeTeam') { choosing = true; render(); poll(); return; }
   if (a === 'stayTeam') { choosing = false; render(); return; }
+  if (a === 'trialAbsent') { api.trialAbsent(v === '1'); await load(true); render(); return; }
   if (a === 'trialOpen') { api.trialOpen(+v, WEEK); await load(true); render(); return; }
   if (a === 'trialRedo' || a === 'trialOk') { await flush(); api.trialReview(WEEK, v, a === 'trialOk' ? 'ok' : 'redo', a === 'trialOk' ? '' : t('trialRedoText')); await load(true); update(); return; }
   if (a === 'quiz') { const inp = document.querySelector('[data-quiz="q1"]'); quiz.q1 = inp.value; quiz.q1tried = true; quiz.q1ok = Number(String(inp.value).replace(/\s/g, '')) === 800; ls.set('vlab_nano_quiz', quiz); update(); return; }
@@ -910,9 +927,9 @@ function refreshNav(n) {
 async function poll() {
   if (gate) return;
   if (document.hidden || !st || route().name === 'teacher' || saveState === 'saving') return;
-  const snap = () => JSON.stringify([st.work, st.size, st.index, st.drug, st.teams, st.team, st.open, st.maxTeams, st.maxSize]);
+  const snap = () => JSON.stringify([st.work, st.size, st.index, st.drug, st.teams, st.team, st.open, st.maxTeams, st.maxSize, !!st.absent]);
   const r = route();
-  const before = snap(), openBefore = JSON.stringify(st.open), teamBefore = st.team, hereOpen = r.name === 'lesson' && isOpen(r.n);
+  const before = snap(), openBefore = JSON.stringify(st.open), teamBefore = st.team, hereOpen = r.name === 'lesson' && isOpen(r.n), absentBefore = !!st.absent;
   await load(true);
   if (!st) { if (gate) render(); return; }
   heal();
@@ -920,7 +937,7 @@ async function poll() {
   if (r.name === 'home' && st.team && !choosing) { const b = otherSnap(); await loadOther(); more = otherSnap() !== b; }
   if (snap() === before && !more) return;
   // На странице занятия студент может печатать — её целиком перерисовываем, только если открылось или закрылось само это занятие.
-  if (r.name === 'lesson' && st.team && !choosing && st.team === teamBefore && isOpen(r.n) === hereOpen) {
+  if (r.name === 'lesson' && st.team && !choosing && !st.absent && !absentBefore && st.team === teamBefore && isOpen(r.n) === hereOpen) {
     update();
     if (JSON.stringify(st.open) !== openBefore) refreshNav(r.n);
   } else render();

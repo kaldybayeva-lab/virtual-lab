@@ -59,6 +59,16 @@ export function nanoView(x) {
     const idle = g.idle || [];
     const live = g.teams.filter((tm) => tm.members.length);
     const sent = (n) => live.filter((tm) => ((tm.work[WEEK] || {}).submitted || {})['l' + n]).length;
+    // Присутствие на занятии: present — null (отметки не ведутся, студенты не ограничены), массив кодов или undefined (сервер без этой функции).
+    const present = g.present;
+    const attOn = Array.isArray(present);
+    const everyone = g.teams.reduce((acc, tm) => acc.concat(tm.members), []).concat(idle);
+    const here = (code) => attOn && present.includes(String(code));
+    const attBtn = (code) => `<button class="attbox${here(code) ? ' on' : ''}" type="button" data-act="nanoAtt" data-grp="${esc(g.group)}" data-v="toggle" data-on="${here(code) ? 0 : 1}" data-code="${esc(code)}" aria-pressed="${here(code)}" aria-label="${esc(t('nvAttHere'))}"${x.busy ? ' disabled' : ''}>${here(code) ? '✓' : ''}</button>`;
+    const attCell = (code) => (attOn ? `<td class="att">${attBtn(code)}</td>` : '');
+    const attLine = present === undefined ? `<div class="nline"><span class="small muted">${esc(t('nvAtt'))}</span><span class="small muted">${esc(t('nvAttOld'))}</span></div>`
+      : !attOn ? `<div class="nline"><span class="small muted">${esc(t('nvAtt'))}</span><span class="row"><button class="b sm" type="button" data-act="nanoAtt" data-grp="${esc(g.group)}" data-v="start"${everyone.length && !x.busy ? '' : ' disabled'}>${esc(t('nvAttStart'))}</button></span><span class="small muted">${esc(t('nvAttNote'))}</span></div>`
+      : `<div class="nline"><span class="small muted">${esc(t('nvAtt'))}</span><b>${esc(tv('nvAttCount', { a: everyone.filter(here).length, b: everyone.length }))}</b><span class="row"><button class="b sm" type="button" data-act="nanoAtt" data-grp="${esc(g.group)}" data-v="all"${x.busy ? ' disabled' : ''}>${esc(t('nvAttAll'))}</button><button class="b sm" type="button" data-act="nanoAtt" data-grp="${esc(g.group)}" data-v="none"${x.busy ? ' disabled' : ''}>${esc(t('nvAttNone'))}</button><button class="b sm link" type="button" data-act="nanoAtt" data-grp="${esc(g.group)}" data-v="off"${x.busy ? ' disabled' : ''}>${esc(t('nvAttOff'))}</button></span><span class="small muted">${esc(t('nvAttOnNote'))}</span></div>`;
 
     const lessonBtns = cfg ? LESSONS.map((n) => {
       const on = isOpen(n);
@@ -75,6 +85,7 @@ export function nanoView(x) {
         <div class="nline"><span class="small muted">${esc(t('nvFor'))}</span><span class="row">${[1, 2, 3, 4, 5].filter((n) => n <= cfg.teams).map((n) => { const on = only.includes(n); return `<button class="b sm lessonsw${on ? ' on' : ''}" type="button" data-act="nanoTeamOpen" data-grp="${esc(g.group)}" data-v="${WEEK}.l${n + 3}" data-on="${on ? 0 : 1}" aria-pressed="${on}"${x.busy ? ' disabled' : ''}>${esc(tv('nvTeamN', { n }))}</button>`; }).join('')}</span><span class="small muted">${esc(t(only.length ? 'nvForOnly' : 'nvForAll'))}</span></div>
         <div class="nline"><label class="f">${esc(t('nvTeamsCfg'))}${numSelect('teams', cfg.teams, 1, MAX_TEAM)}</label><label class="f">${esc(t('nvSizeCfg'))}${numSelect('size', cfg.size, 2, 6)}</label>
           <span class="row"><button class="b sm" type="button" data-act="nanoLot" data-grp="${esc(g.group)}"${live.length ? '' : ' disabled'}>${esc(t(lot ? 'nvLotAgain' : 'nvLot'))}</button>${lot ? `<button class="b sm link" type="button" data-act="nanoLotClear" data-grp="${esc(g.group)}">${esc(t('nvLotClear'))}</button>` : ''}</span></div>
+        ${attLine}
         ${voteLine}
       </div>` : '';
     const summary = [
@@ -194,19 +205,19 @@ export function nanoView(x) {
           .concat(hwIds.length ? [t('nvHwShort') + ' ' + hwMark(code)] : []).join(' · ');
         // Роль участника в проекте — та же, что сайт показывает студенту (по порядку вступления в команду).
         const role = ROLES[W2.roleIndex(i + 1, size, weekNo)];
-        return `<tr><td class="num">${i + 1}</td><td class="nm">${x.who(code)}<div class="small role">${esc(x.tr(role.name))}</div></td><td>${presence(g, code, lastAt)}</td><td class="small muted">${esc(part)}</td><td>${teamSelect(g, code, tm.team)}</td></tr>`;
+        return `<tr><td class="num">${i + 1}</td>${attCell(code)}<td class="nm">${x.who(code)}<div class="small role">${esc(x.tr(role.name))}</div></td><td>${presence(g, code, lastAt)}</td><td class="small muted">${esc(part)}</td><td>${teamSelect(g, code, tm.team)}</td></tr>`;
       }).join('');
 
       const sp = lot && lot[tm.team] && tm.members.includes(lot[tm.team]) ? lot[tm.team] : '';
       const speaker = sp ? `<p class="nspeaker"><span class="small muted">${esc(t('nvSpeaker'))}</span> <b>${x.who(sp)}</b> <span class="small muted">· ${esc(tv('nvMemberNo', { n: tm.members.indexOf(sp) + 1 }))} · ${esc(x.tr(ROLES[W2.roleIndex(tm.members.indexOf(sp) + 1, size, weekNo)].name))}</span></p>` : '';
       return `<article class="card pad nteam"><div class="row"><h3 class="grow">${esc(tv('nvTeamN', { n: tm.team }))} <span class="small muted">${tm.members.length}${cfg ? ' / ' + cfg.size : ''}</span></h3>
           <select data-ndrug="${tm.team}" data-grp="${esc(g.group)}" aria-label="${esc(rt('drug'))}"${x.busy ? ' disabled' : ''}><option value="">${esc(t('nvNoDrug'))}</option>${DRUGS.map((y) => `<option value="${y.id}"${tm.drug === y.id ? ' selected' : ''}>${esc(x.tr(y.name))}</option>`).join('')}</select></div>
-        ${speaker}${tm.members.length ? `<div class="scroll"><table class="nmem"><thead><tr><th>№</th><th class="nm">${esc(t('nvMember'))} · ${esc(t('nvRole'))}</th><th>${esc(t('nvNow'))}</th><th>${esc(t('nvPart'))}</th><th>${esc(t('nvTeamCol'))}</th></tr></thead><tbody>${members}</tbody></table></div>` : ''}
+        ${speaker}${tm.members.length ? `<div class="scroll"><table class="nmem"><thead><tr><th>№</th>${attOn ? `<th class="att">${esc(t('nvAttCol'))}</th>` : ''}<th class="nm">${esc(t('nvMember'))} · ${esc(t('nvRole'))}</th><th>${esc(t('nvNow'))}</th><th>${esc(t('nvPart'))}</th><th>${esc(t('nvTeamCol'))}</th></tr></thead><tbody>${members}</tbody></table></div>` : ''}
         ${lessonRows}${hwRow}</article>`;
     };
 
     const idleHtml = idle.length ? `<article class="card pad nteam"><h3>${esc(t('nvIdle'))} <span class="small muted">${idle.length}</span></h3>
-        <div class="scroll"><table class="nmem"><tbody>${idle.map((code) => `<tr><td class="nm">${x.who(code)}</td><td>${presence(g, code, 0)}</td><td>${teamSelect(g, code, 0)}</td></tr>`).join('')}</tbody></table></div></article>` : '';
+        <div class="scroll"><table class="nmem"><tbody>${idle.map((code) => `<tr>${attCell(code)}<td class="nm">${x.who(code)}</td><td>${presence(g, code, 0)}</td><td>${teamSelect(g, code, 0)}</td></tr>`).join('')}</tbody></table></div></article>` : '';
 
     return `<section class="ngroup"><div class="row nhead"><h2 class="grow">${esc(g.group)}</h2><span class="small muted">${esc(summary)}</span></div>
       ${controls}

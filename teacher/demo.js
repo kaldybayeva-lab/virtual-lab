@@ -433,10 +433,16 @@ export function createDemoClient(now = Date.now()) {
       return { id, status, decidedAt: r.decidedAt };
     },
     nanoOverview: () => ({
-      groups: db.nano.groups.map((g) => ({ group: g.group, cfg: g.cfg, teams: g.teams, idle: g.idle,
+      groups: db.nano.groups.map((g) => ({ group: g.group, cfg: g.cfg, teams: g.teams, idle: g.idle, present: g.present || null,
         seen: Object.fromEntries(Object.entries(g.seenAgo).map(([c, x]) => [c, { t: Date.now() - x.ago, v: x.v }])) })),
       now: Date.now(),
     }),
+    nanoPresent: ({ group, codes, off }) => {
+      const g = db.nano.groups.find((x) => x.group === group);
+      if (!g) throw Object.assign(new Error('bad_request'), { code: 'bad_request' });
+      g.present = off ? null : (Array.isArray(codes) ? codes.slice() : []);
+      return { ok: true, group, present: g.present };
+    },
     nanoConfig: ({ group, teams, size, lesson, on }) => {
       const g = db.nano.groups.find((x) => x.group === group);
       if (!g) throw Object.assign(new Error('bad_request'), { code: 'bad_request' });

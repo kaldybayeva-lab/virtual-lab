@@ -1149,6 +1149,18 @@ document.addEventListener('click', (ev) => {
     }
     case 'nanoTeamOpen': // занятия недели — только отмеченным командам (или всем, если не отмечена ни одна)
       nanoDo('nanoConfig', { group: el.dataset.grp, lesson: v, on: el.dataset.on === '1' }, t('nvSaved')); break;
+    case 'nanoAtt': { // отметки «на занятии»: start — отметить всех (никому ничего не закрывается), потом снимаете отсутствующих
+      const g = ((st.nano && st.nano.groups) || []).find((y) => y.group === el.dataset.grp);
+      if (!g) break;
+      const everyone = g.teams.reduce((acc, tm) => acc.concat(tm.members), []).concat(g.idle || []);
+      const now = Array.isArray(g.present) ? g.present.filter((c) => everyone.includes(c)) : [];
+      let codes;
+      if (v === 'off') { nanoDo('nanoPresent', { group: g.group, off: true }, t('nvSaved')); break; }
+      if (v === 'start' || v === 'all') codes = everyone;
+      else if (v === 'none') codes = [];
+      else codes = el.dataset.on === '1' ? [...new Set([...now, el.dataset.code])] : now.filter((c) => c !== el.dataset.code);
+      nanoDo('nanoPresent', { group: g.group, codes }, t('nvSaved')); break;
+    }
     case 'nanoAns':
       if (st.nanoOpen.has(v)) st.nanoOpen.delete(v); else st.nanoOpen.add(v);
       render(); break;

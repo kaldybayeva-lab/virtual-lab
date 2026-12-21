@@ -48,6 +48,7 @@ const ERR = {
   nano_closed: { kk: 'Бұл сабақты оқытушы әлі ашқан жоқ.', ru: 'Это занятие преподаватель ещё не открыл.' },
   nano_locked: { kk: 'Сіз жауап сақтап қойдыңыз, сондықтан команданы тек оқытушы ауыстыра алады.', ru: 'Вы уже сохранили ответы, поэтому перевести в другую команду может только преподаватель.' },
   nano_taken: { kk: 'Бұл препаратты тобыңыздың басқа командасы алып қойған.', ru: 'Этот препарат уже взяла другая команда вашей группы.' },
+  nano_absent: { kk: 'Оқытушы сізді сабаққа әлі белгілеген жоқ. Сіз сабақта болсаңыз, оқытушыға айтыңыз — жауаптарыңыз жоғалмайды.', ru: 'Преподаватель ещё не отметил вас на занятии. Если вы в кабинете, скажите ему — ваши ответы не пропадут.' },
   nano_noteam: { kk: 'Алдымен команданы таңдаңыз.', ru: 'Сначала выберите команду.' },
   too_big: { kk: 'Жауап тым ұзын. Мәтінді қысқартыңыз.', ru: 'Ответ слишком длинный. Сократите текст.' },
   auth: { kk: 'Сеанс аяқталды — қайта кіріңіз.', ru: 'Сеанс истёк — войдите снова.' },
@@ -87,12 +88,15 @@ const T = {
     // В пробе: команда 2 уже заполнена (5 из 5), открыто только первое занятие — остальные «открывает преподаватель».
     return { ok: true, trial: true, code: m.code, group: m.group, team: t.team, teams: [{ team: 1, size: 4, drug: 'doxorubicin' }, { team: 2, size: 5, drug: '' }].concat(t.team > 2 ? [{ team: t.team, size: 4, drug: t.drug }] : []),
       maxTeams: 5, maxSize: 5, open: T.open(t, week),
-      size: t.team ? 4 : 0, index: t.team ? 1 : 0, drug: t.drug || (week && week !== 'w1' && t.team ? 'paclitaxel' : ''), work: JSON.parse(JSON.stringify({ review: {}, ...w })), now: Date.now() };
+      size: t.team ? 4 : 0, index: t.team ? 1 : 0, drug: t.drug || (week && week !== 'w1' && t.team ? 'paclitaxel' : ''), work: JSON.parse(JSON.stringify({ review: {}, ...w })), now: Date.now(),
+      ...(t.absent ? { absent: true, open: [], work: { review: {}, items: {}, submitted: {} } } : {}) };
   },
+  need() { if (T.get().absent) throw new NanoError('nano_absent'); }, // в пробе «меня нет на занятии»: сохранять и отправлять нельзя
   open(t, week) { const k = !week || week === 'w1' ? 'open' : 'open_' + week; return Array.isArray(t[k]) ? t[k] : (k === 'open' ? ['l1'] : []); }, // следующие недели «преподаватель ещё не открыл»
-  join(team) { const t = T.get(); if (team === 2) throw new NanoError('nano_full'); if (team > 5) throw new NanoError('nano_team'); t.team = team; write(TK, t); },
-  drug(d) { const t = T.get(); if (d === 'doxorubicin' && t.team !== 1) throw new NanoError('nano_taken'); if (!t.drug) t.drug = d; write(TK, t); },
+  join(team) { T.need(); const t = T.get(); if (team === 2) throw new NanoError('nano_full'); if (team > 5) throw new NanoError('nano_team'); t.team = team; write(TK, t); },
+  drug(d) { T.need(); const t = T.get(); if (d === 'doxorubicin' && t.team !== 1) throw new NanoError('nano_taken'); if (!t.drug) t.drug = d; write(TK, t); },
   save(week, items) {
+    T.need();
     const t = T.get(); const w = t.work[week] || (t.work[week] = { items: {}, submitted: {} });
     const saved = [], locked = [], closed = [];
     for (const [id, v] of Object.entries(items)) {
@@ -107,7 +111,7 @@ const T = {
     }
     write(TK, t); return { saved, locked, closed };
   },
-  submit(week, lesson) { const t = T.get(); const w = t.work[week] || (t.work[week] = { items: {}, submitted: {} }); if (!w.submitted[lesson]) w.submitted[lesson] = Date.now(); write(TK, t); },
+  submit(week, lesson) { T.need(); const t = T.get(); const w = t.work[week] || (t.work[week] = { items: {}, submitted: {} }); if (!w.submitted[lesson]) w.submitted[lesson] = Date.now(); write(TK, t); },
 };
 /** Пробный режим: заполнить части «молчащих» участников (чтобы посмотреть задание целиком). map: ключ → {v, by}. */
 export function trialFill(week, map) {
@@ -122,6 +126,8 @@ export function trialReview(week, id, status, comment) {
 }
 /** Пробный режим: «преподаватель открыл занятие». */
 export function trialOpen(n, week) { const t = T.get(); const k = !week || week === 'w1' ? 'open' : 'open_' + week; t[k] = [...new Set([...T.open(t, week), 'l' + n])].sort(); write(TK, t); }
+/** Пробный режим: «преподаватель не отметил меня на занятии» (on) или отметил (off). */
+export function trialAbsent(on) { const t = T.get(); if (on) t.absent = true; else delete t.absent; write(TK, t); }
 export function resetTrial() { try { localStorage.removeItem(TK); } catch (e) { /* нет хранилища */ } }
 
 /* ---------- действия студента ---------- */
