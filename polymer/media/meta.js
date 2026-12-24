@@ -517,6 +517,11 @@ export default {
    "file": "ref/pf.webp",
    "w": 790,
    "h": 304
+  },
+  "ps": {
+   "file": "ref/ps.webp",
+   "w": 790,
+   "h": 304
   }
  }
 };

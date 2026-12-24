@@ -245,6 +245,7 @@ const CORE = [
   "polymer/media/ref/pmma.webp",
   "polymer/media/ref/pa.webp",
   "polymer/media/ref/pf.webp",
+  "polymer/media/ref/ps.webp",
   "polymer/media/frames/f1.webp",
   "polymer/media/frames/f1b.webp",
   "polymer/media/frames/f2.webp",
