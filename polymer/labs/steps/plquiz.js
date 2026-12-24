@@ -18,7 +18,7 @@ let cssDone = false;
 function css() { if (cssDone || typeof document === 'undefined') return; cssDone = true; document.head.append(h('style', null, CSS)); }
 
 function itemsTable(rows, cols) {
-  const lab = (c, v) => { if (!c.options) return v || '—'; const o = c.options.find((x) => x.id === v); return o ? tr(o.short || o.label) : '—'; };
+  const lab = (c, v) => { if (!c.options) return v ? tr(v) : '—'; const o = c.options.find((x) => x.id === v); return o ? tr(o.short || o.label) : '—'; };
   if (!rows.length) return h('p', { class: 'muted' }, tr(L('Таблица появится после урока 1.', 'Кесте 1-сабақтан кейін пайда болады.', 'The table appears after lesson 1.')));
   return h('div', { class: 'plminew' }, h('table', { class: 'plmine' },
     h('thead', null, h('tr', null, h('th', null, '№'), ...cols.map((c) => h('th', null, tr(c.label))))),
