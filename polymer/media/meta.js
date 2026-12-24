@@ -476,5 +476,47 @@ export default {
    "ow": 549,
    "oh": 109
   }
+ },
+ "ref": {
+  "pe": {
+   "file": "ref/pe.webp",
+   "w": 790,
+   "h": 304
+  },
+  "cel": {
+   "file": "ref/cel.webp",
+   "w": 792,
+   "h": 297
+  },
+  "abs": {
+   "file": "ref/abs.webp",
+   "w": 790,
+   "h": 304
+  },
+  "pvc": {
+   "file": "ref/pvc.webp",
+   "w": 790,
+   "h": 304
+  },
+  "pp": {
+   "file": "ref/pp.webp",
+   "w": 790,
+   "h": 304
+  },
+  "pa": {
+   "file": "ref/pa.webp",
+   "w": 790,
+   "h": 304
+  },
+  "pmma": {
+   "file": "ref/pmma.webp",
+   "w": 790,
+   "h": 304
+  },
+  "pf": {
+   "file": "ref/pf.webp",
+   "w": 790,
+   "h": 304
+  }
  }
 };
